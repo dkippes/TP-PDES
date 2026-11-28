@@ -99,6 +99,8 @@ spec:
                 path: dashboards.yml
               - key: aterrizar-overview.json
                 path: json/aterrizar-overview.json
+              - key: aterrizar-k6.json
+                path: json/aterrizar-k6.json
 ---
 apiVersion: v1
 kind: Service

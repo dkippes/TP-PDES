@@ -69,6 +69,8 @@ spec:
             - --storage.tsdb.path=/prometheus
             - --storage.tsdb.retention.time=7d
             - --storage.tsdb.retention.size=1GB
+            # Recibe las métricas de k6 durante los tests de carga.
+            - --web.enable-remote-write-receiver
           ports:
             - name: http
               containerPort: 9090

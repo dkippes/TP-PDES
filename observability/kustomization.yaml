@@ -16,3 +16,4 @@ configMapGenerator:
     files:
       - grafana/provisioning/dashboards/dashboards.yml
       - grafana/provisioning/dashboards/json/aterrizar-overview.json
+      - grafana/provisioning/dashboards/json/aterrizar-k6.json
