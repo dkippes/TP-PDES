@@ -1,7 +1,7 @@
 import { formatFechaCompleta, formatPrecio, formatRango } from '../paquetes/format'
 import type { CompraGrupo } from './agruparCompras'
 import type { useValoraciones } from '../../hooks/useValoraciones'
-import { ValoracionCompra } from '../valoraciones/ValoracionCompra'
+import { ValoracionViaje } from '../valoraciones/ValoracionViaje'
 
 export function CompraGrupoCard({ grupo, valoraciones }: Readonly<{ grupo: CompraGrupo; valoraciones: ReturnType<typeof useValoraciones> }>) {
   const { paquete, compras, total } = grupo
@@ -20,20 +20,18 @@ export function CompraGrupoCard({ grupo, valoraciones }: Readonly<{ grupo: Compr
         <p className="text-2xl font-bold text-slate-900">{formatPrecio(total)}</p>
       </div>
     </div>
+    <ValoracionViaje destino={paquete.destino} valoracion={valoraciones.porPaquete.get(paquete.id)}
+      disabled={valoraciones.loading || !!valoraciones.error}
+      onGuardar={(datos) => valoraciones.guardar(paquete.id, datos)}
+      onEliminar={() => valoraciones.eliminar(paquete.id)} />
     <details className="group mt-5 border-t border-slate-200 pt-4">
       <summary className="cursor-pointer text-sm font-semibold text-sky-700 hover:text-sky-900">
         Ver detalle de {compras.length === 1 ? 'la compra' : `las ${compras.length} compras`}
       </summary>
       <ul className="mt-3 divide-y divide-slate-100 text-sm">
-        {compras.map((compra) => <li key={compra.id} className="py-3">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <span className="text-slate-700">Compra n.º {compra.id} · {formatFechaCompleta(compra.fecha)}</span>
-            <span className="font-semibold text-slate-900">{formatPrecio(compra.precio)}</span>
-          </div>
-          <ValoracionCompra compraId={compra.id} valoracion={valoraciones.porCompra.get(compra.id)}
-            disabled={valoraciones.loading || !!valoraciones.error}
-            onGuardar={(datos) => valoraciones.guardar(compra.id, datos)}
-            onEliminar={() => valoraciones.eliminar(compra.id)} />
+        {compras.map((compra) => <li key={compra.id} className="flex flex-wrap items-center justify-between gap-4 py-3">
+          <span className="text-slate-700">Compra n.º {compra.id} · {formatFechaCompleta(compra.fecha)}</span>
+          <span className="font-semibold text-slate-900">{formatPrecio(compra.precio)}</span>
         </li>)}
       </ul>
     </details>

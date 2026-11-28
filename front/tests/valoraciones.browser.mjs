@@ -45,22 +45,22 @@ async function openPage(t, { role = 'COMPRADOR', mobile = false, failSave = fals
     if (path === '/api/agencias') return route.fulfill({ json: [paquete.agencia] })
     if (path === '/api/valoraciones/mias') {
       if (failRead) return route.fulfill({ status: 503, json: { message: 'Error temporal' } })
-      return route.fulfill({ json: [...ratings].map(([compraId, valoracion]) => ({ compraId, valoracion })) })
+      return route.fulfill({ json: [...ratings].map(([paqueteId, valoracion]) => ({ paqueteId, valoracion })) })
     }
     if (path === '/api/paquetes/1/valoraciones') {
       const valoraciones = [...ratings.values()]
       return route.fulfill({ json: { total: valoraciones.length, promedio: valoraciones.length ? valoraciones.reduce((sum, r) => sum + r.puntaje, 0) / valoraciones.length : null, valoraciones } })
     }
-    const match = path.match(/^\/api\/compras\/(\d+)\/valoracion$/)
+    const match = path.match(/^\/api\/paquetes\/(\d+)\/valoracion$/)
     if (match) {
       assert.equal(request.headers().authorization, 'Bearer buyer-token')
-      const compraId = Number(match[1])
-      if (method === 'DELETE') { ratings.delete(compraId); return route.fulfill({ status: 204 }) }
+      const paqueteId = Number(match[1])
+      if (method === 'DELETE') { ratings.delete(paqueteId); return route.fulfill({ status: 204 }) }
       if (failSave) { failSave = false; return route.fulfill({ status: 503, json: { message: 'No se pudo guardar' } }) }
       const datos = request.postDataJSON()
-      const valoracion = { id: compraId, ...datos, comentario: datos.comentario ?? null, fecha: '2026-10-25T12:00:00Z' }
-      ratings.set(compraId, valoracion)
-      return route.fulfill({ json: { compraId, valoracion } })
+      const valoracion = { id: paqueteId, ...datos, comentario: datos.comentario ?? null, fecha: '2026-10-25T12:00:00Z' }
+      ratings.set(paqueteId, valoracion)
+      return route.fulfill({ json: { paqueteId, valoracion } })
     }
     errors.push(`Unexpected request: ${method} ${path}`)
     return route.fulfill({ status: 500, json: {} })
@@ -71,51 +71,53 @@ async function openPage(t, { role = 'COMPRADOR', mobile = false, failSave = fals
 
 async function abrirCompras(page) {
   await page.goto('/compras')
-  await page.getByText('Ver detalle de las 2 compras').click()
-  await expect(page.getByRole('button', { name: 'Valorar compra' }).first()).toBeEnabled()
+  await expect(page.getByRole('button', { name: 'Valorar viaje' })).toBeEnabled()
 }
 
-test('a buyer rates each purchase separately, edits, deletes and sees the public average on mobile', async (t) => {
+test('a buyer rates a package once for all its purchases, edits, deletes and sees it public on mobile', async (t) => {
   const { page, requests } = await openPage(t, { mobile: true })
   await abrirCompras(page)
-  await page.getByRole('button', { name: 'Valorar compra' }).first().click()
-  let dialog = page.getByRole('dialog')
+  await expect(page.getByText('Comprado 2 veces')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Valorar viaje' })).toHaveCount(1)
+  await page.getByRole('button', { name: 'Valorar viaje' }).click()
+  let dialog = page.getByRole('dialog', { name: 'Valorar viaje a Bariloche' })
   await dialog.getByLabel('Puntaje (0 a 10)').fill('0')
   await dialog.getByRole('button', { name: 'Guardar valoración' }).click()
   await expect(dialog).toHaveCount(0)
   await expect(page.getByText('Tu puntaje: 0/10')).toBeVisible()
-  await page.getByRole('button', { name: 'Valorar compra', exact: true }).click()
-  dialog = page.getByRole('dialog')
+  await expect(page.getByRole('button', { name: 'Valorar viaje' })).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Editar valoración' }).click()
+  dialog = page.getByRole('dialog', { name: 'Editar valoración del viaje a Bariloche' })
   await dialog.getByLabel('Puntaje (0 a 10)').fill('10')
   await dialog.getByLabel('Comentario (opcional)').fill('Excelente viaje')
   await dialog.getByRole('button', { name: 'Guardar valoración' }).click()
   await expect(dialog).toHaveCount(0)
   await page.reload()
-  await page.getByText('Ver detalle de las 2 compras').click()
   await expect(page.getByText('Tu puntaje: 10/10')).toBeVisible()
-  await page.getByRole('button', { name: 'Editar valoración' }).first().click()
-  dialog = page.getByRole('dialog')
-  await dialog.getByLabel('Puntaje (0 a 10)').fill('6')
-  await dialog.getByRole('button', { name: 'Guardar valoración' }).click()
-  await expect(page.getByText('Tu puntaje: 6/10')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Editar valoración' })).toHaveCount(1)
+
   await page.goto('/paquetes/1')
   const publicas = page.getByRole('region', { name: 'Valoraciones del paquete' })
-  await expect(publicas.getByText('8/10', { exact: true })).toBeVisible()
+  await expect(publicas.getByText('10/10', { exact: true })).toHaveCount(2)
+  await expect(publicas.getByText('1 valoración')).toBeVisible()
   await expect(publicas.getByText('Excelente viaje')).toBeVisible()
   await expect(publicas).not.toContainText('Ana')
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false)
+
   await page.goto('/compras')
-  await page.getByText('Ver detalle de las 2 compras').click()
-  await page.getByRole('button', { name: 'Editar valoración' }).first().click()
+  await page.getByRole('button', { name: 'Editar valoración' }).click()
   await page.getByRole('button', { name: 'Eliminar valoración' }).click()
-  await expect(page.getByText('Valoración eliminada. Tu compra se conserva.')).toBeVisible()
+  await expect(page.getByText('Valoración eliminada. Tus compras se conservan.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Valorar viaje' })).toBeVisible()
+  assert.deepEqual([...new Set(requests.filter(({ method }) => method === 'PUT' || method === 'DELETE').map(({ path }) => path))], ['/api/paquetes/1/valoracion'])
   assert.equal(requests.filter(({ method, path }) => method === 'POST' && path === '/api/compras').length, 0)
 })
 
 test('rating failure preserves the form and purchases, and retries only the rating', async (t) => {
   const { page, compras, requests } = await openPage(t, { failSave: true })
   await abrirCompras(page)
-  await page.getByRole('button', { name: 'Valorar compra' }).first().click()
+  await page.getByRole('button', { name: 'Valorar viaje' }).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByLabel('Puntaje (0 a 10)').fill('9')
   await dialog.getByLabel('Comentario (opcional)').fill('Mi comentario')
@@ -132,12 +134,11 @@ test('rating failure preserves the form and purchases, and retries only the rati
 test('unknown saved ratings disable editing until their list is successfully retried', async (t) => {
   const { page, permitirLectura } = await openPage(t, { failRead: true })
   await page.goto('/compras')
-  await page.getByText('Ver detalle de las 2 compras').click()
   await expect(page.getByRole('alert')).toContainText('No se pudieron cargar tus valoraciones')
-  await expect(page.getByRole('button', { name: 'Valorar compra' }).first()).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Valorar viaje' })).toBeDisabled()
   permitirLectura()
   await page.getByRole('button', { name: 'Reintentar valoraciones' }).click()
-  await expect(page.getByRole('button', { name: 'Valorar compra' }).first()).toBeEnabled()
+  await expect(page.getByRole('button', { name: 'Valorar viaje' })).toBeEnabled()
 })
 
 test('visitors and other roles can read anonymous ratings without editing controls', async (t) => {
@@ -148,6 +149,6 @@ test('visitors and other roles can read anonymous ratings without editing contro
     const publicas = page.getByRole('region', { name: 'Valoraciones del paquete' })
     await expect(publicas.getByText('Opinion publica')).toBeVisible()
     await expect(publicas.getByText('0/10', { exact: true })).toHaveCount(2)
-    await expect(page.getByRole('button', { name: /Valorar compra|Editar valoración/ })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: /Valorar viaje|Editar valoración/ })).toHaveCount(0)
   }
 })
