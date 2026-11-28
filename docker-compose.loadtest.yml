@@ -17,7 +17,7 @@ services:
       BASE_URL: ${LOAD_BASE_URL:-http://backend:8080}
       BUYER_POOL: ${LOAD_BUYER_POOL:-20}
       # Contra Kubernetes: LOAD_PROMETHEUS_RW_URL=http://host.docker.internal:9090/api/v1/write,
-      # con el port-forward de Prometheus del clúster (ver Docs/load-testing.md).
+      # el Prometheus del clúster publicado en localhost:9090 (ver Docs/load-testing.md).
       K6_PROMETHEUS_RW_SERVER_URL: ${LOAD_PROMETHEUS_RW_URL:-http://prometheus:9090/api/v1/write}
       K6_PROMETHEUS_RW_TREND_STATS: p(95),p(99),avg,max
       # Dashboard web de k6: en vivo en el puerto 5665 (con -p 5665:5665) y exportado a HTML al terminar.

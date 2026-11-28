@@ -96,12 +96,15 @@ spec:
           persistentVolumeClaim:
             claimName: prometheus-data
 ---
+# LoadBalancer: Docker Desktop lo publica en localhost:9090, sin port-forward.
+# k6 escribe acá desde fuera del clúster durante los tests de carga.
 apiVersion: v1
 kind: Service
 metadata:
   name: prometheus
   namespace: aterrizar-observability
 spec:
+  type: LoadBalancer
   selector:
     app.kubernetes.io/name: prometheus
   ports:

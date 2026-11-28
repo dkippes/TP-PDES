@@ -99,15 +99,11 @@ kubectl get pods -n aterrizar
 kubectl get pods -n aterrizar-observability
 ```
 
-Cuando los pods estén en `Running` y `Ready`, abrí http://localhost. Los usuarios demo son los mismos que con Compose; ver la sección "Administración y datos demo" del `README.md`.
+Cuando los pods estén en `Running` y `Ready`, abrí http://localhost. Los usuarios demo son los mismos que con Compose; ver la sección [Datos demo y funcionalidades](../README.md#datos-demo-y-funcionalidades) del README.
 
 ## Ver métricas y logs
 
-Con Grafana en `Ready`, dejá este comando corriendo y abrí http://localhost:3005:
-
-```bash
-kubectl port-forward -n aterrizar-observability svc/grafana 3005:3000
-```
+Con Grafana en `Ready`, abrí http://localhost:3005. Grafana y Prometheus (http://localhost:9090) tienen Services de tipo `LoadBalancer`, que Docker Desktop publica en `localhost` sin `port-forward`.
 
 Grafana trae los dashboards **AterrizAR - Overview** y **AterrizAR - Test de carga (k6)**, y las fuentes Prometheus y Loki ya configuradas. El acceso local es anónimo con rol Editor. En **Explore**, probá `up{job=~"backend|flying-service"}` en Prometheus y `{service="backend",level=~".+"}` en Loki.
 

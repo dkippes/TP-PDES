@@ -136,19 +136,7 @@ Ojo al leerlo: k6 envía sus percentiles y la tasa de checks **acumulados desde 
 
 ### Ver el escalado en Grafana
 
-En Kubernetes, Prometheus y Grafana corren dentro del clúster. k6 sigue corriendo con Docker Compose y le manda las métricas al Prometheus del clúster a través de un port-forward. Con el stack de [Docs/kubernetes.md](kubernetes.md) levantado, dejá estos dos comandos corriendo, cada uno en su terminal:
-
-```bash
-kubectl port-forward -n aterrizar-observability svc/grafana 3005:3000
-```
-
-```bash
-kubectl port-forward -n aterrizar-observability svc/prometheus 9090:9090
-```
-
-Si Grafana o Prometheus se reinician (por ejemplo, después de un `kubectl apply -k k8s/` que cambia el dashboard), el port-forward queda apuntando al pod viejo y el navegador muestra "conexión rechazada": cortalo con Ctrl+C y volvé a correrlo.
-
-Abrí el dashboard **AterrizAR - Test de carga (k6)** en http://localhost:3005/d/aterrizar-k6 y corré el stress con las dos URLs apuntando al clúster:
+En Kubernetes, Prometheus y Grafana corren dentro del clúster y Docker Desktop los publica en `localhost:9090` y `localhost:3005` (sus Services son de tipo `LoadBalancer`). k6 sigue corriendo con Docker Compose y le manda las métricas al Prometheus del clúster a través de `host.docker.internal:9090`. Con el stack de [Docs/kubernetes.md](kubernetes.md) levantado, abrí el dashboard **AterrizAR - Test de carga (k6)** en http://localhost:3005/d/aterrizar-k6 y corré el stress con las dos URLs apuntando al clúster:
 
 ```bash
 LOAD_BASE_URL=http://host.docker.internal LOAD_PROMETHEUS_RW_URL=http://host.docker.internal:9090/api/v1/write \
