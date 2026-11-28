@@ -10,11 +10,13 @@ import com.aterrizAR.backend.paquete.PaqueteRepository
 import com.aterrizAR.backend.usuario.UsuarioRepository
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
+import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.http.HttpHeaders
 import org.springframework.http.MediaType
 import org.springframework.jdbc.core.JdbcTemplate
@@ -215,6 +217,15 @@ class ValoracionControllerTest {
         val token = jwtService.createToken(admin.apply { perfil = Comprador() })
         mockMvc.perform(put("/api/paquetes/${paquete.id}/valoracion").header(HttpHeaders.AUTHORIZATION, "Bearer $token")
             .contentType(MediaType.APPLICATION_JSON).content("""{"puntaje":8}""")).andExpect(status().isForbidden)
+    }
+
+    @Test
+    fun `la base rechaza una segunda valoracion del mismo comprador para el mismo paquete`() {
+        val perfil = comprador.perfil as Comprador
+        valoracionRepository.saveAndFlush(Valoracion(puntaje = 5, comentario = null, paquete = paquete, comprador = perfil))
+        assertThrows(DataIntegrityViolationException::class.java) {
+            valoracionRepository.saveAndFlush(Valoracion(puntaje = 7, comentario = null, paquete = paquete, comprador = perfil))
+        }
     }
 
     @Test
