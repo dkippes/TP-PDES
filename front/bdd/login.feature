@@ -5,7 +5,7 @@ Característica: Formulario de inicio de sesión
     Y la API acepta el login
     Cuando completo el login con correo "ana@example.com" y contraseña "password123"
     Y envío el formulario de "login"
-    Entonces veo la Home autenticada con el saludo "Hola, Ana"
+    Entonces veo la Home autenticada con la cuenta de "Ana"
 
   Escenario: Credenciales incorrectas
     Dado que estoy en el formulario de "login"

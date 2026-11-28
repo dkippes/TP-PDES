@@ -197,7 +197,7 @@ test('agents and administrators can read a shared URL without buyer actions', as
     const { page } = await openPage(t, { role })
     await page.goto('/paquetes/1')
     await expect(page.getByRole('heading', { name: 'Viaje a Bariloche' })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Cerrar sesión' })).toBeVisible()
+    await expect(page.getByRole('button', { name: /^Cuenta de/ })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Comprar', exact: true })).toHaveCount(0)
     await expect(page.getByRole('button', { name: /favoritos/ })).toHaveCount(0)
   }
