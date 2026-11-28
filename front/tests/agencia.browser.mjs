@@ -5,7 +5,7 @@ import { chromium, expect } from '@playwright/test'
 import { createServer } from 'vite'
 
 const baseURL = 'http://127.0.0.1:15177'
-const hotel = { id: 3, nombre: 'Hotel del Lago', pais: 'Argentina' }
+const hotel = { id: 3, nombre: 'Hotel del Lago', pais: 'Argentina', foto: '' }
 const agente = { id: 5, nombre: 'Ana', apellido: 'Pérez', correo: 'ana@example.com', direccion: 'Quilmes', role: 'AGENTE' }
 const paquete = {
   id: 1, origen: 'Buenos Aires', destino: 'Bariloche', precio: 1500, disponibilidad: 12, vueloIdaId: 10, vueloVueltaId: 11,

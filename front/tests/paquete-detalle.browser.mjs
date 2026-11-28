@@ -39,8 +39,8 @@ async function openPage(t, { role, favorite = false, disponibilidad = 12, photo 
   const compras = []
   // Seats left as flying-service would report them; a purchase takes one.
   const stock = { value: disponibilidad }
-  const actual = () => ({ ...paquete, disponibilidad: stock.value })
-  const detail = () => ({ ...actual(), hotel: { ...paquete.hotel, foto: photo } })
+  const actual = () => ({ ...paquete, hotel: { ...paquete.hotel, foto: photo }, disponibilidad: stock.value })
+  const detail = actual
   page.on('pageerror', (error) => errors.push(error.message))
   await page.route('**/hotel-demo.svg', (route) => route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="400"><rect width="800" height="400" fill="#0369a1"/></svg>' }))
   await page.route((url) => url.pathname.startsWith('/api/'), async (route) => {
@@ -107,6 +107,16 @@ test('a visitor opens the card image, reloads its URL and uses back/forward', as
   await expect(page.getByRole('heading', { name: 'Todos los paquetes' })).toBeVisible()
   await page.goForward()
   await expect(page.getByRole('heading', { name: 'Viaje a Bariloche' })).toBeVisible()
+})
+
+test('catalog cards show the hotel photo and fall back to the illustration when it is missing or broken', async (t) => {
+  for (const [photo, nombre] of [['/hotel-demo.svg', 'Hotel Hotel del Lago'], ['', /foto del hotel no disponible/], ['/missing-photo.jpg', /foto del hotel no disponible/]]) {
+    const { page } = await openPage(t, { photo })
+    await page.goto('/')
+    const foto = page.getByRole('article').getByRole('img', { name: nombre })
+    await expect(foto).toBeVisible()
+    if (photo === '/hotel-demo.svg') await expect(foto).toHaveAttribute('src', photo)
+  }
 })
 
 test('a direct shared URL loads only the detail, supports mobile and falls back for a broken photo', async (t) => {
