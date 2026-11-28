@@ -168,6 +168,7 @@ Los tests corren k6 dentro de Docker, sin instalar nada. **No levantan la aplica
 | Load | `load.js` | Carga esperada: sube a 20 usuarios y la sostiene | 1 min 45 s |
 | Stress | `stress.js` | Escalones hasta 150 usuarios y vuelta a 5 para ver si se recupera | 3,5 min |
 | Spike | `spike.js` | Salto brusco de 5 a 150 usuarios y vuelta | 1 min 50 s |
+| Demo | `demo.js` | Para la presentación: 150 usuarios de golpe para que el HPA escale rápido, y vuelta a 5 | 1 min 45 s |
 
 Cada iteración es un visitante (80%: catálogo, búsqueda, detalle, valoraciones) o un comprador (20%: favoritos, historial y, opcionalmente, una compra).
 
@@ -192,9 +193,10 @@ Es la forma de ver cómo el HPA suma réplicas a medida que crecen los usuarios.
 
 ```bash
 LOAD_BASE_URL=http://host.docker.internal LOAD_PROMETHEUS_RW_URL=http://host.docker.internal:9090/api/v1/write \
-  docker compose -f docker-compose.yml -f docker-compose.loadtest.yml run --rm k6 run -o experimental-prometheus-rw -e PROB_COMPRA=0.1 stress.js
+  docker compose -f docker-compose.yml -f docker-compose.loadtest.yml run --rm k6 run -o experimental-prometheus-rw -e PROB_COMPRA=0.1 demo.js
 ```
 
+- `demo.js` es el más corto para ver el escalado; con `stress.js` se ve subir de a una réplica, pero tarda el doble.
 - `LOAD_BASE_URL` apunta al Ingress del clúster en vez del backend de Compose.
 - `LOAD_PROMETHEUS_RW_URL` y `-o experimental-prometheus-rw` mandan las métricas de k6 al Prometheus del clúster.
 - Para mirar el autoscaler desde la terminal, en paralelo: `kubectl get hpa -n aterrizar -w`.
@@ -231,12 +233,12 @@ kubectl describe resourcequota -n aterrizar                   # cuota del namesp
 
 **3. Métricas.** En Grafana (http://localhost:3005), el dashboard **AterrizAR - Overview** muestra el tráfico, la latencia, los errores y las métricas de negocio.
 
-**4. Stress con escalado.** Abrí **AterrizAR - Test de carga (k6)** (http://localhost:3005/d/aterrizar-k6), con rango "Last 15 minutes", y corré el stress de [Contra Kubernetes](#b-contra-kubernetes-con-escalado). Qué mostrar mientras corre, en unos 4 minutos:
+**4. Carga con escalado.** Abrí **AterrizAR - Test de carga (k6)** (http://localhost:3005/d/aterrizar-k6; muestra los últimos 5 minutos y se actualiza cada 5 s) y corré `demo.js` de [Contra Kubernetes](#b-contra-kubernetes-con-escalado). Dura 1 min 45 s: a los ~50 s hay 3 réplicas del backend, a los ~1:35 hay 4, y en el minuto siguiente vuelven a 1. Qué mostrar mientras corre:
 
 | Fila del dashboard | Qué se ve |
 | --- | --- |
 | Carga (k6) | Usuarios virtuales subiendo hasta 150, requests por segundo y errores en 0 |
-| Escalado | La CPU pasa la línea del 50% y el backend sube de 1 a 4 réplicas (flying-service hasta 2); en "Requests por segundo por réplica" aparece una serie por pod nuevo y la carga se reparte. Al bajar a 5 usuarios, las réplicas bajan |
+| Escalado | La CPU pasa la línea del 50% y el backend sube de 1 a 4 réplicas; en "Requests por segundo por réplica" aparece una serie por pod nuevo y la carga se reparte. Al bajar a 5 usuarios, las réplicas bajan |
 | Servidor | La latencia p95 se mantiene baja mientras escala; CPU, heap y conexiones por réplica |
 | Negocio | Compras y ventas de vuelos por minuto, importe comprado, logins del setup |
 

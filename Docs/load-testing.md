@@ -10,6 +10,7 @@ Los scripts están en `load-tests/` y se ejecutan con k6 dentro de Docker Compos
 | Load | `load.js` | Comportamiento con la carga esperada: sube a 20 usuarios en 30 s, los sostiene 1 min y baja en 15 s. |
 | Stress | `stress.js` | Sube por encima de lo esperado (20, 50, 100 y 150 usuarios, 30 s cada escalón y 45 s de pico) para ver dónde se degrada, y baja a 5 para ver si se recupera. |
 | Spike | `spike.js` | Un salto brusco de 5 a 150 usuarios en 10 s, 45 s de pico y vuelta a 5. |
+| Demo | `demo.js` | Para mostrar el autoscaling en una presentación: 150 usuarios en 10 s, 70 s de pico y vuelta a 5 (1 min 45 s). Con la carga de golpe, el HPA pide varias réplicas en una sola decisión. No es un test de carga más. |
 
 No se implementan soak (carga moderada durante horas, para detectar fugas de memoria o conexiones) porque dura horas y no entra en el alcance del TP, ni breakpoint (subir hasta que algo se rompe) porque se superpone con stress.
 
@@ -140,8 +141,10 @@ En Kubernetes, Prometheus y Grafana corren dentro del clúster y Docker Desktop 
 
 ```bash
 LOAD_BASE_URL=http://host.docker.internal LOAD_PROMETHEUS_RW_URL=http://host.docker.internal:9090/api/v1/write \
-  docker compose -f docker-compose.yml -f docker-compose.loadtest.yml run --rm k6 run -o experimental-prometheus-rw -e PROB_COMPRA=0.1 stress.js
+  docker compose -f docker-compose.yml -f docker-compose.loadtest.yml run --rm k6 run -o experimental-prometheus-rw -e PROB_COMPRA=0.1 demo.js
 ```
+
+Con `demo.js`, en una corrida del 28/11/2026 el backend tuvo 3 réplicas listas a los ~50 s y 4 a los ~1:35, y volvió a 1 menos de un minuto después de terminar el test. Con `stress.js` el escalado es gradual, de a una réplica por escalón, y tarda el doble. En Kubernetes, Prometheus lee las métricas cada 5 s y el dashboard se actualiza cada 5 s.
 
 Qué se ve en la fila **Escalado**:
 
