@@ -14,10 +14,10 @@ El alcance es el despliegue local.
 | ResourceQuota | `k8s/namespace.yaml` (`aterrizar-quota`) |
 | Pod | Plantilla de pod de cada Deployment y StatefulSet; se ven con `kubectl get pods -n aterrizar` |
 | Deployment | `k8s/front.yaml`, `k8s/backend.yaml`, `k8s/flying-service.yaml` |
-| Réplicas | `front` con 2 réplicas en `k8s/front.yaml`; `backend` entre 1 y 3 por el HPA |
+| Réplicas | `front` con 2 réplicas en `k8s/front.yaml`; `backend` entre 1 y 4 y `flying-service` entre 1 y 2 por el HPA |
 | Probes | startup, liveness y readiness en `k8s/backend.yaml` y `k8s/flying-service.yaml`; liveness y readiness en `k8s/front.yaml`; `pg_isready` en las bases |
 | Rolling update | `strategy.rollingUpdate` en los tres Deployments |
-| HPA | `k8s/backend.yaml` (`HorizontalPodAutoscaler`, CPU al 80 %) |
+| HPA | `k8s/backend.yaml` y `k8s/flying-service.yaml` (`HorizontalPodAutoscaler`, CPU al 50 %) |
 | StatefulSet | `k8s/postgres.yaml` y `k8s/flying-postgres.yaml`, con `volumeClaimTemplates` |
 | Service | un Service por componente; los de las bases son headless |
 | Ingress | `k8s/ingress.yaml` |
@@ -109,7 +109,7 @@ Con Grafana en `Ready`, dejá este comando corriendo y abrí http://localhost:30
 kubectl port-forward -n aterrizar-observability svc/grafana 3005:3000
 ```
 
-Grafana trae el dashboard **AterrizAR - Overview** y las fuentes Prometheus y Loki ya configuradas. El acceso local es anónimo con rol Editor. En **Explore**, probá `up{job=~"backend|flying-service"}` en Prometheus y `{service="backend",level=~".+"}` en Loki.
+Grafana trae los dashboards **AterrizAR - Overview** y **AterrizAR - Test de carga (k6)**, y las fuentes Prometheus y Loki ya configuradas. El acceso local es anónimo con rol Editor. En **Explore**, probá `up{job=~"backend|flying-service"}` en Prometheus y `{service="backend",level=~".+"}` en Loki.
 
 Prometheus lee `/actuator/prometheus` de cada réplica de los dos servicios Spring. Alloy lee los logs de `aterrizar` a través de la API de Kubernetes y los envía a Loki. Los servicios Spring escriben JSON y sus logs se pueden filtrar por `level`. Los demás contenedores conservan su formato y se pueden filtrar por `service` y `container`. Prometheus y Loki guardan los datos en volúmenes persistentes con una retención de hasta siete días.
 
@@ -147,6 +147,8 @@ HPA: mirar el autoscaler mientras se genera carga contra `http://localhost/api/p
 ```bash
 kubectl get hpa -n aterrizar -w
 ```
+
+Para generar la carga con k6 y ver el escalado en Grafana junto con los usuarios concurrentes, ver [Ver el escalado en Grafana](load-testing.md#ver-el-escalado-en-grafana).
 
 Logs:
 
