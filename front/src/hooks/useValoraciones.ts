@@ -3,6 +3,9 @@ import type { ValoracionesApi } from '../api/valoraciones'
 import type { ValoracionRequestDTO } from '../types/valoracion'
 import { useRemoteData } from './useRemoteData'
 
+export type ValoracionesControls = ReturnType<typeof useValoraciones>
+
+/** Own ratings of the signed-in buyer, one per package, shared by Mis compras and the package page. */
 export function useValoraciones(api: ValoracionesApi) {
   const load = useCallback(() => api.listarPropias(), [api])
   const { data, loading, error, reload, updateData } = useRemoteData(load, [])

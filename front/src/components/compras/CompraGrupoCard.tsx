@@ -1,9 +1,9 @@
 import { formatFechaCompleta, formatPrecio, formatRango } from '../paquetes/format'
 import type { CompraGrupo } from './agruparCompras'
-import type { useValoraciones } from '../../hooks/useValoraciones'
+import type { ValoracionesControls } from '../../hooks/useValoraciones'
 import { ValoracionViaje } from '../valoraciones/ValoracionViaje'
 
-export function CompraGrupoCard({ grupo, valoraciones }: Readonly<{ grupo: CompraGrupo; valoraciones: ReturnType<typeof useValoraciones> }>) {
+export function CompraGrupoCard({ grupo, valoraciones }: Readonly<{ grupo: CompraGrupo; valoraciones: ValoracionesControls }>) {
   const { paquete, compras, total } = grupo
   return <li className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
     <div className="flex flex-wrap items-start justify-between gap-4">

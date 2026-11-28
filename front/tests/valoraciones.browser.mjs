@@ -20,14 +20,14 @@ before(async () => {
 })
 after(async () => { await browser?.close(); await server?.close() })
 
-async function openPage(t, { role = 'COMPRADOR', mobile = false, failSave = false, failRead = false } = {}) {
+async function openPage(t, { role = 'COMPRADOR', mobile = false, failSave = false, failRead = false, sinCompras = false } = {}) {
   const context = await browser.newContext({ baseURL, viewport: mobile ? { width: 390, height: 844 } : { width: 1280, height: 900 } })
   const page = await context.newPage()
   page.setDefaultTimeout(8000)
   const errors = []
   const requests = []
   const ratings = new Map()
-  const compras = [1, 2].map((id) => ({ id, precio: 1500, fecha: '2026-10-25', operacionId: `op-${id}`, paquete }))
+  const compras = sinCompras ? [] : [1, 2].map((id) => ({ id, precio: 1500, fecha: '2026-10-25', operacionId: `op-${id}`, paquete }))
   page.on('pageerror', (error) => errors.push(error.message))
   await page.route((url) => url.pathname.startsWith('/api/'), async (route) => {
     const request = route.request()
@@ -101,7 +101,8 @@ test('a buyer rates a package once for all its purchases, edits, deletes and see
   const publicas = page.getByRole('region', { name: 'Valoraciones del paquete' })
   await expect(publicas.getByText('10/10', { exact: true })).toHaveCount(2)
   await expect(publicas.getByText('1 valoración')).toBeVisible()
-  await expect(publicas.getByText('Excelente viaje')).toBeVisible()
+  // The buyer bought it, so the comment shows in their own rating and in the public list.
+  await expect(publicas.getByText('Excelente viaje', { exact: true })).toHaveCount(2)
   await expect(publicas).not.toContainText('Ana')
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false)
 
@@ -151,4 +152,48 @@ test('visitors and other roles can read anonymous ratings without editing contro
     await expect(publicas.getByText('0/10', { exact: true })).toHaveCount(2)
     await expect(page.getByRole('button', { name: /Valorar viaje|Editar valoración/ })).toHaveCount(0)
   }
+})
+
+test('a buyer rates a bought package from its page and the public ratings and Mis compras follow', async (t) => {
+  const { page } = await openPage(t)
+  await page.goto('/paquetes/1')
+  const publicas = page.getByRole('region', { name: 'Valoraciones del paquete' })
+  await expect(publicas.getByText('Este paquete todavía no tiene valoraciones.')).toBeVisible()
+  await publicas.getByRole('button', { name: 'Valorar viaje' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Valorar viaje a Bariloche' })
+  await dialog.getByLabel('Puntaje (0 a 10)').fill('8')
+  await dialog.getByLabel('Comentario (opcional)').fill('Muy lindo')
+  await dialog.getByRole('button', { name: 'Guardar valoración' }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(publicas.getByText('Tu puntaje: 8/10')).toBeVisible()
+  await expect(publicas.getByText('1 valoración')).toBeVisible()
+  await expect(publicas.getByText('Muy lindo', { exact: true })).toHaveCount(2)
+
+  await page.getByRole('navigation', { name: 'Navegación principal' }).getByRole('button', { name: 'Mis compras', exact: true }).click()
+  await expect(page.getByText('Tu puntaje: 8/10')).toBeVisible()
+  await page.goBack()
+  await publicas.getByRole('button', { name: 'Editar valoración' }).click()
+  await page.getByRole('button', { name: 'Eliminar valoración' }).click()
+  await expect(publicas.getByText('Este paquete todavía no tiene valoraciones.')).toBeVisible()
+  await expect(publicas.getByRole('button', { name: 'Valorar viaje' })).toBeVisible()
+})
+
+test('a buyer who has not bought the package reads its ratings but cannot rate it', async (t) => {
+  const { page, ratings } = await openPage(t, { sinCompras: true })
+  ratings.set(1, { id: 1, puntaje: 9, comentario: 'Opinion de otro comprador', fecha: '2026-10-25T12:00:00Z' })
+  await page.goto('/paquetes/1')
+  const publicas = page.getByRole('region', { name: 'Valoraciones del paquete' })
+  await expect(publicas.getByText('Opinion de otro comprador')).toBeVisible()
+  await expect(page.getByRole('button', { name: /Valorar viaje|Editar valoración/ })).toHaveCount(0)
+})
+
+test('on the package page a failed read of own ratings can be retried before rating', async (t) => {
+  const { page, permitirLectura } = await openPage(t, { failRead: true })
+  await page.goto('/paquetes/1')
+  const publicas = page.getByRole('region', { name: 'Valoraciones del paquete' })
+  await expect(publicas.getByRole('alert')).toContainText('No se pudo cargar tu valoración')
+  await expect(publicas.getByRole('button', { name: 'Valorar viaje' })).toBeDisabled()
+  permitirLectura()
+  await publicas.getByRole('button', { name: 'Reintentar tu valoración' }).click()
+  await expect(publicas.getByRole('button', { name: 'Valorar viaje' })).toBeEnabled()
 })
