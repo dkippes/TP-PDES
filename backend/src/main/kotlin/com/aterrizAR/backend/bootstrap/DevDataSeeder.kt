@@ -21,6 +21,7 @@ class DevDataSeeder(
     private val passwordEncoder: PasswordEncoder,
     private val agenciaRepository: AgenciaRepository,
     private val paquetesSeeder: DevPaquetesSeeder,
+    private val comprasSeeder: DevComprasSeeder,
 ) : CommandLineRunner {
     @Transactional
     override fun run(vararg args: String) {
@@ -32,24 +33,36 @@ class DevDataSeeder(
         createIfMissing("agente@gmail.com", "Agente Sur", Agente(sur))
         createIfMissing("agente.andino@gmail.com", "Agente Andino", Agente(andina))
         createIfMissing("agente.horizonte@gmail.com", "Agente Horizonte", Agente(horizonte))
+        for ((correo, nombre, apellido) in COMPRADORES) createIfMissing(correo, nombre, Comprador(), apellido)
         paquetesSeeder.seed(sur, andina, horizonte)
+        comprasSeeder.seed()
     }
 
     private fun agenciaIfMissing(nombre: String, email: String): Agencia =
         agenciaRepository.findByEmail(email) ?: agenciaRepository.save(Agencia(nombre = nombre, email = email))
 
-    private fun createIfMissing(correo: String, nombre: String, perfil: Perfil) {
+    private fun createIfMissing(correo: String, nombre: String, perfil: Perfil, apellido: String = "Demo") {
         if (usuarioRepository.existsByCorreo(correo)) return
 
         usuarioRepository.save(
             Usuario(
                 nombre = nombre,
-                apellido = "Demo",
+                apellido = apellido,
                 correo = correo,
                 direccion = "Quilmes",
                 passwordHash = requireNotNull(passwordEncoder.encode("12345678")),
                 perfil = perfil,
             ),
+        )
+    }
+
+    private companion object {
+        val COMPRADORES = listOf(
+            Triple("lucia.fernandez@gmail.com", "Lucía", "Fernández"),
+            Triple("martin.gomez@gmail.com", "Martín", "Gómez"),
+            Triple("sofia.rodriguez@gmail.com", "Sofía", "Rodríguez"),
+            Triple("joaquin.perez@gmail.com", "Joaquín", "Pérez"),
+            Triple("valentina.lopez@gmail.com", "Valentina", "López"),
         )
     }
 }

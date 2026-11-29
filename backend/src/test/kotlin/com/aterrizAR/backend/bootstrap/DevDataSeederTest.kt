@@ -13,7 +13,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import org.mockito.ArgumentMatchers.anyLong
 import org.mockito.Mockito.`when`
 import org.mockito.Mockito.doReturn
 import org.springframework.beans.factory.annotation.Autowired
@@ -137,8 +136,7 @@ class DevDataSeederTest {
 
     @Test
     fun `demo catalog spreads packages over every agency and destination with realistic prices per person`() {
-        `when`(vueloClient.findAll()).thenReturn(vuelosDiarios())
-        `when`(vueloClient.findDisponibilidad(anyLong())).thenReturn(20)
+        FlyingServiceFalso(vueloClient).instalar()
 
         seeder.run()
 
@@ -168,9 +166,7 @@ class DevDataSeederTest {
 
     @Test
     fun `demo packages use real flight references and remain unique after restarting with newer flights`() {
-        val flights = vuelosDiarios()
-        `when`(vueloClient.findAll()).thenReturn(flights)
-        `when`(vueloClient.findDisponibilidad(anyLong())).thenReturn(20)
+        val flights = FlyingServiceFalso(vueloClient).instalar().vuelos
 
         seeder.run()
 
@@ -198,8 +194,7 @@ class DevDataSeederTest {
     fun `demo hotels get their photo and blank ones are filled without overwriting a photo loaded by hand`() {
         hotelRepository.save(Hotel(nombre = "Hotel del Lago", pais = "Argentina", foto = " "))
         hotelRepository.save(Hotel(nombre = "Hotel Madrid Centro", pais = "España", foto = "https://example.com/propia.jpg"))
-        `when`(vueloClient.findAll()).thenReturn(vuelosDiarios())
-        `when`(vueloClient.findDisponibilidad(anyLong())).thenReturn(20)
+        FlyingServiceFalso(vueloClient).instalar()
 
         seeder.run()
 
@@ -248,23 +243,5 @@ class DevDataSeederTest {
             assertTrue(context.getBeansOfType(DevDataSeeder::class.java).isEmpty())
             assertTrue(context.getBeansOfType(DevPaquetesSeeder::class.java).isEmpty())
         }
-    }
-
-    // Ida y vuelta todos los días del próximo mes, para cada destino demo.
-    private fun vuelosDiarios(): List<VueloCatalogoDTO> {
-        val today = LocalDate.now()
-        return DESTINOS.flatMapIndexed { index, destino ->
-            (1..30).flatMap { dia ->
-                val id = (index * 100L + dia) * 2
-                listOf(
-                    VueloCatalogoDTO(id, "Buenos Aires", destino, today.plusDays(dia.toLong()), 20),
-                    VueloCatalogoDTO(id + 1, destino, "Buenos Aires", today.plusDays(dia.toLong()), 20),
-                )
-            }
-        }
-    }
-
-    private companion object {
-        val DESTINOS = listOf("Bariloche", "Córdoba", "Mendoza", "Salta", "Ushuaia", "Madrid", "Miami", "Río de Janeiro", "Santiago")
     }
 }
