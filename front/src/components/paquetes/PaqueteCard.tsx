@@ -46,7 +46,8 @@ export function PaqueteCard({ paquete, onVerDetalle, favorito, onComprar, onInic
       </p>
       <div className="mt-auto flex items-end justify-between gap-3 pt-4">
         <p className="text-xs text-slate-500">por {paquete.agencia.nombre}</p>
-        <p className="text-2xl font-bold text-slate-900">{formatPrecio(paquete.precio)}</p>
+        <p className="text-right"><span className="block text-2xl font-bold text-slate-900">{formatPrecio(paquete.precio)}</span>
+          <span className="text-xs text-slate-500">por persona</span></p>
       </div>
       {onComprar && <button type="button" onClick={onComprar} disabled={esAgotado(disponibilidad)}
         aria-label={`Comprar viaje a ${paquete.destino}`} aria-describedby={disponibilidad === null ? undefined : idDisponibilidad}

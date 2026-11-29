@@ -119,6 +119,16 @@ test('a visitor opens the card image, reloads its URL and uses back/forward', as
   await expect(page.getByRole('heading', { name: 'Viaje a Bariloche' })).toBeVisible()
 })
 
+test('cards and detail show the price per person and the trip dates with their year', async (t) => {
+  const { page } = await openPage(t)
+  await page.goto('/')
+  const card = page.getByRole('article')
+  await expect(card.getByText('1 – 10 dic 2027', { exact: true })).toBeVisible()
+  await expect(card.getByText('por persona', { exact: true })).toBeVisible()
+  await page.getByRole('link', { name: 'Ver detalle del viaje a Bariloche' }).click()
+  await expect(page.getByText('Precio por persona', { exact: true })).toBeVisible()
+})
+
 test('catalog cards show the hotel photo and fall back to the illustration when it is missing or broken', async (t) => {
   for (const [photo, nombre] of [['/hotel-demo.svg', 'Hotel Hotel del Lago'], ['', /foto del hotel no disponible/], ['/missing-photo.jpg', /foto del hotel no disponible/]]) {
     const { page } = await openPage(t, { photo })

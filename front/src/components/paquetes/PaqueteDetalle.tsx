@@ -44,7 +44,7 @@ export function PaqueteDetalle({ paquete, favoritos, compra, onIniciarSesion }: 
         <div><dt className="text-sm text-slate-500">Agencia</dt><dd className="mt-1 font-semibold">{paquete.agencia.nombre}</dd></div>
       </dl>
       <div className="flex flex-wrap items-center justify-between gap-4 border-t border-slate-200 pt-6">
-        <div><p className="text-sm text-slate-500">Precio del paquete</p><p className="text-3xl font-bold text-slate-900">{formatPrecio(paquete.precio)}</p>
+        <div><p className="text-sm text-slate-500">Precio por persona</p><p className="text-3xl font-bold text-slate-900">{formatPrecio(paquete.precio)}</p>
           <DisponibilidadPaquete disponibilidad={disponibilidad} id={ID_DISPONIBILIDAD} className="mt-1" /></div>
         {compra && <div className="space-y-2">
           {comprado > 0 && <p className="text-sm font-semibold text-emerald-700">Comprado {comprado} {comprado === 1 ? 'vez' : 'veces'}</p>}

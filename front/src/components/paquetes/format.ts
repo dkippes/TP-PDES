@@ -24,8 +24,15 @@ export function formatFecha(iso: string) {
   return diaMes.format(new Date(anio, mes - 1, dia));
 }
 
-export const formatRango = (desde: string, hasta: string) =>
-  `${formatFecha(desde)} – ${formatFecha(hasta)}`;
+// The year goes once at the end, unless the trip crosses into the next one.
+export function formatRango(desde: string, hasta: string) {
+  const [anioDesde, mesDesde, diaDesde] = desde.split("-");
+  const [anioHasta, mesHasta] = hasta.split("-");
+  const fin = `${formatFecha(hasta)} ${anioHasta}`;
+  if (anioDesde !== anioHasta) return `${formatFecha(desde)} ${anioDesde} – ${fin}`;
+  if (mesDesde !== mesHasta) return `${formatFecha(desde)} – ${fin}`;
+  return `${Number(diaDesde)} – ${fin}`;
+}
 
 const fechaCompleta = new Intl.DateTimeFormat("es-AR", {
   day: "numeric",
