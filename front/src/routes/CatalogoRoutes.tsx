@@ -37,9 +37,9 @@ function parsePaqueteId(value: string | undefined): number | null {
 
 export function PaqueteRoute({ api, session }: Readonly<CatalogoRouteProps & { session: SesionAutenticada | null }>) {
   const paqueteId = parsePaqueteId(useParams().id)
-  const { backToList, logInToBuy } = useNavigation()
+  const { backToList, backLabel, logInToBuy } = useNavigation()
   const comprador = useCompradorContext()
-  return <PaquetePage key={paqueteId} api={api} paqueteId={paqueteId} onBack={backToList} favoritos={comprador?.favoritos} compra={comprador?.compra}
+  return <PaquetePage key={paqueteId} api={api} paqueteId={paqueteId} onBack={backToList} backLabel={backLabel} favoritos={comprador?.favoritos} compra={comprador?.compra}
     onIniciarSesion={session ? undefined : logInToBuy} />
 }
 

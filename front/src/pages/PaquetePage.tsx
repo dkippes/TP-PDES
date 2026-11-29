@@ -11,12 +11,13 @@ type PaquetePageProps = {
   api: PaquetesApi
   paqueteId: number | null
   onBack: () => void
+  backLabel: string
   favoritos?: FavoritosControls
   compra?: CompraControls
   onIniciarSesion?: (paqueteId: number) => void
 }
 
-export function PaquetePage({ api, paqueteId, onBack, favoritos, compra, onIniciarSesion }: Readonly<PaquetePageProps>) {
+export function PaquetePage({ api, paqueteId, onBack, backLabel, favoritos, compra, onIniciarSesion }: Readonly<PaquetePageProps>) {
   const load = useCallback(async () => {
     if (paqueteId === null) return null
     try {
@@ -29,7 +30,7 @@ export function PaquetePage({ api, paqueteId, onBack, favoritos, compra, onInici
   const { data: paquete, loading, error, reload } = useRemoteData(load, null)
 
   return <section className="mx-auto max-w-4xl space-y-6" aria-label="Detalle del paquete">
-    <button type="button" onClick={onBack} className="font-semibold text-sky-700 hover:text-sky-900">← Volver al listado</button>
+    <button type="button" onClick={onBack} className="font-semibold text-sky-700 hover:text-sky-900">← {backLabel}</button>
     {loading ? <p role="status" className="py-16 text-center text-slate-500">Cargando paquete...</p>
       : error ? <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center">
         <p role="alert" className="text-red-700">No se pudo cargar el paquete. {error}</p>
