@@ -6,6 +6,7 @@ import { disponibilidadVigente, esAgotado } from './disponibilidad'
 import { FavoritoButton } from './FavoritoButton'
 import { FavoritosStatus } from './FavoritosStatus'
 import { FotoHotel } from './FotoHotel'
+import { InvitacionComprar } from './InvitacionComprar'
 import { formatFechaCompleta, formatPrecio } from './format'
 
 const ID_DISPONIBILIDAD = 'disponibilidad-paquete'
@@ -14,9 +15,11 @@ type PaqueteDetalleProps = {
   paquete: PaqueteDetalleDTO
   favoritos?: FavoritosControls
   compra?: CompraControls
+  /** Only for visitors: agents and administrators get neither this nor `compra`. */
+  onIniciarSesion?: (paqueteId: number) => void
 }
 
-export function PaqueteDetalle({ paquete, favoritos, compra }: Readonly<PaqueteDetalleProps>) {
+export function PaqueteDetalle({ paquete, favoritos, compra, onIniciarSesion }: Readonly<PaqueteDetalleProps>) {
   const comprado = compra?.comprados.get(paquete.id) ?? 0
   const disponibilidad = disponibilidadVigente(paquete, compra?.disponibilidades)
   const agotado = esAgotado(disponibilidad)
@@ -50,6 +53,8 @@ export function PaqueteDetalle({ paquete, favoritos, compra }: Readonly<PaqueteD
             {comprado > 0 ? 'Comprar otra vez' : 'Comprar'}
           </button>
         </div>}
+        {!compra && onIniciarSesion && <InvitacionComprar onIniciarSesion={() => onIniciarSesion(paquete.id)} agotado={agotado}
+          describedBy={disponibilidad === null ? undefined : ID_DISPONIBILIDAD} />}
       </div>
       {favoritos && <FavoritosStatus favoritos={favoritos} />}
     </div>

@@ -1,5 +1,5 @@
 import { useLocation, useNavigate } from 'react-router'
-import { rutas } from '../routes/rutas'
+import { rutas, type DestinoState } from '../routes/rutas'
 import type { PaqueteBusquedaDTO } from '../types/paquete'
 
 type NavigationState = { busqueda?: PaqueteBusquedaDTO; desdeListado?: boolean }
@@ -15,10 +15,12 @@ export function useNavigation() {
   const search = (busqueda: PaqueteBusquedaDTO) => navigate(rutas.resultados, { state: { busqueda } })
   const changeSearch = (busqueda: PaqueteBusquedaDTO) => navigate(rutas.resultados, { replace: true, state: { busqueda } })
   const openPackage = (paqueteId: number) => navigate(rutas.paquete(paqueteId), { state: { desdeListado: true } })
+  // After logging in the visitor lands on the package detail, where it can buy.
+  const logInToBuy = (paqueteId: number) => navigate(rutas.login, { state: { from: rutas.paquete(paqueteId) } satisfies DestinoState })
   const backToList = () => {
     if (state.desdeListado) void navigate(-1)
     else void navigate(rutas.inicio)
   }
 
-  return { busqueda: state.busqueda ?? sinFiltros, search, changeSearch, openPackage, backToList }
+  return { busqueda: state.busqueda ?? sinFiltros, search, changeSearch, openPackage, backToList, logInToBuy }
 }

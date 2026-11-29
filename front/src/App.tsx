@@ -67,7 +67,7 @@ function App() {
         : <Outlet />}>
         <Route index element={<InicioRoute api={paquetesApi} session={session} />} />
         <Route path={rutas.resultados} element={<ResultadosRoute api={paquetesApi} />} />
-        <Route path="/paquetes/:id" element={<PaqueteRoute api={paquetesApi} />} />
+        <Route path="/paquetes/:id" element={<PaqueteRoute api={paquetesApi} session={session} />} />
         <Route path={rutas.favoritos} element={<RequireRole session={session} role="COMPRADOR">{() => <FavoritosRoute />}</RequireRole>} />
         <Route path={rutas.compras} element={<RequireRole session={session} role="COMPRADOR">{() => <ComprasRoute />}</RequireRole>} />
         <Route path={rutas.admin} element={<RequireRole session={session} role="ADMINISTRADOR">{(admin) =>
