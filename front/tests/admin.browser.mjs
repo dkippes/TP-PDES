@@ -123,3 +123,18 @@ test('creating accounts still allows choosing each role and requires an agency f
   }
   assert.equal(guardados.length, 3)
 })
+
+test('viewing a user reads like the other actions and its detail closes from the X alone', async (t) => {
+  const { page } = await abrirAdministracion(t)
+  const ver = page.getByRole('button', { name: 'Ver detalle de Agente Prueba', exact: true })
+  const editar = page.getByRole('button', { name: 'Editar usuario Agente Prueba', exact: true })
+  // "Ver" in gray read as disabled next to the blue "Editar".
+  const color = (boton) => boton.evaluate((el) => getComputedStyle(el).color)
+  assert.equal(await color(ver), await color(editar))
+  await ver.click()
+  const dialog = page.getByRole('dialog', { name: 'Detalle de usuario' })
+  await expect(dialog.getByText('cuenta3@example.com')).toBeVisible()
+  await expect(dialog.getByRole('button', { name: 'Cerrar', exact: true })).toHaveCount(0)
+  await dialog.getByRole('button', { name: 'Cerrar ventana' }).click()
+  await expect(dialog).toHaveCount(0)
+})
