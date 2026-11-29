@@ -129,6 +129,21 @@ test('cards and detail show the price per person and the trip dates with their y
   await expect(page.getByText('Precio por persona', { exact: true })).toBeVisible()
 })
 
+test('a destination typed by hand stays in the Destino field of the results, and clearing it drops that search', async (t) => {
+  const { page, requests } = await openPage(t)
+  await page.goto('/')
+  const destino = page.getByRole('combobox', { name: 'Destino' })
+  await destino.fill('Patagonia')
+  await page.getByRole('button', { name: 'Buscar', exact: true }).click()
+  await expect(page).toHaveURL(`${baseURL}/resultados`)
+  await expect(destino).toHaveValue('Patagonia')
+  await expect.poll(() => requests.findLast((request) => request.path === '/api/paquetes/buscar')?.params.q).toBe('Patagonia')
+  await destino.fill('')
+  await page.getByRole('button', { name: 'Buscar', exact: true }).click()
+  await expect(page.getByRole('list', { name: 'Filtros activos' })).toHaveCount(0)
+  await expect.poll(() => requests.findLast((request) => request.path === '/api/paquetes/buscar')?.params.q).toBeUndefined()
+})
+
 test('catalog cards show the hotel photo and fall back to the illustration when it is missing or broken', async (t) => {
   for (const [photo, nombre] of [['/hotel-demo.svg', 'Hotel Hotel del Lago'], ['', /foto del hotel no disponible/], ['/missing-photo.jpg', /foto del hotel no disponible/]]) {
     const { page } = await openPage(t, { photo })
