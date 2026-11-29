@@ -14,18 +14,20 @@ type CatalogoRouteProps = { api: PaquetesApi }
 
 export function InicioRoute({ api, session }: Readonly<CatalogoRouteProps & { session: SesionAutenticada | null }>) {
   const navigate = useNavigate()
-  const { openPackage, search } = useNavigation()
+  const { openPackage, search, logInToBuy } = useNavigation()
   const comprador = useCompradorContext()
   return <HomePage api={api} onVerDetalle={openPackage} onSearch={search} favoritos={comprador?.favoritos} compra={comprador?.compra}
+    onIniciarSesion={session ? undefined : logInToBuy}
     invitacion={session ? undefined : { onRegister: () => navigate(rutas.registro), onLogin: () => navigate(rutas.login) }} />
 }
 
-export function ResultadosRoute({ api }: Readonly<CatalogoRouteProps>) {
+export function ResultadosRoute({ api, session }: Readonly<CatalogoRouteProps & { session: SesionAutenticada | null }>) {
   const navigate = useNavigate()
-  const { busqueda, changeSearch, openPackage } = useNavigation()
+  const { busqueda, changeSearch, openPackage, logInToBuy } = useNavigation()
   const comprador = useCompradorContext()
   return <ResultadosPage api={api} onVerDetalle={openPackage} filtros={busqueda} onFiltrosChange={changeSearch}
-    onBack={() => navigate(rutas.inicio)} favoritos={comprador?.favoritos} compra={comprador?.compra} />
+    onBack={() => navigate(rutas.inicio)} favoritos={comprador?.favoritos} compra={comprador?.compra}
+    onIniciarSesion={session ? undefined : logInToBuy} />
 }
 
 /** Only positive safe integers are package IDs; anything else shows not-found without a request. */

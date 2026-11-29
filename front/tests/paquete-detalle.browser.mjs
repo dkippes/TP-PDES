@@ -221,6 +221,9 @@ test('agents and administrators can read a shared URL without buyer actions', as
     await expect(page.getByRole('button', { name: 'Comprar', exact: true })).toHaveCount(0)
     await expect(page.getByRole('link', { name: 'Iniciá sesión para comprar' })).toHaveCount(0)
     await expect(page.getByRole('button', { name: /favoritos/ })).toHaveCount(0)
+    await page.goto('/')
+    await expect(page.getByRole('link', { name: 'Ver detalle del viaje a Bariloche' })).toBeVisible()
+    await expect(page.getByRole('link', { name: /^Iniciá sesión para comprar/ })).toHaveCount(0)
   }
 })
 
@@ -234,6 +237,41 @@ test('a visitor is invited to log in from the detail and comes back to buy it', 
   await expect(page).toHaveURL(`${baseURL}/paquetes/1`)
   await expect(page.getByRole('button', { name: 'Comprar', exact: true })).toBeEnabled()
   await expect(page.getByRole('link', { name: 'Iniciá sesión para comprar' })).toHaveCount(0)
+})
+
+test('a visitor is invited to log in from a card and lands on that package detail to buy it', async (t) => {
+  const { page } = await openPage(t, { loginRole: 'COMPRADOR' })
+  await page.goto('/')
+  await expect(page.getByRole('button', { name: 'Comprar viaje a Bariloche' })).toHaveCount(0)
+  await page.getByRole('link', { name: 'Iniciá sesión para comprar el viaje a Bariloche' }).click()
+  await expect(page).toHaveURL(`${baseURL}/login`)
+  await login(page)
+  await expect(page).toHaveURL(`${baseURL}/paquetes/1`)
+  await expect(page.getByRole('button', { name: 'Comprar', exact: true })).toBeEnabled()
+})
+
+test('search results invite the visitor to log in from each card', async (t) => {
+  const { page } = await openPage(t)
+  await page.goto('/resultados')
+  await page.getByRole('link', { name: 'Iniciá sesión para comprar el viaje a Bariloche' }).click()
+  await expect(page).toHaveURL(`${baseURL}/login`)
+})
+
+test('buyers see the buy button in the cards instead of the invitation to log in', async (t) => {
+  const { page } = await openPage(t, { role: 'COMPRADOR' })
+  await page.goto('/')
+  await expect(page.getByRole('button', { name: 'Comprar viaje a Bariloche' })).toBeEnabled()
+  await expect(page.getByRole('link', { name: /^Iniciá sesión para comprar/ })).toHaveCount(0)
+})
+
+test('a visitor sees the invitation in a sold out card disabled', async (t) => {
+  const { page } = await openPage(t, { disponibilidad: 0 })
+  await page.goto('/')
+  const invitacion = page.getByRole('link', { name: 'Iniciá sesión para comprar el viaje a Bariloche' })
+  await expect(invitacion).toBeDisabled()
+  await expect(invitacion).toHaveAccessibleDescription('Agotado')
+  await invitacion.click({ force: true })
+  await expect(page).toHaveURL(`${baseURL}/`)
 })
 
 test('a visitor sees the invitation to log in disabled when the package is sold out', async (t) => {
