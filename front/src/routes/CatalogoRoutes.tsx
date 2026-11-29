@@ -35,11 +35,12 @@ function parsePaqueteId(value: string | undefined): number | null {
   return Number.isSafeInteger(id) ? id : null
 }
 
-export function PaqueteRoute({ api }: Readonly<CatalogoRouteProps>) {
+export function PaqueteRoute({ api, session }: Readonly<CatalogoRouteProps & { session: SesionAutenticada | null }>) {
   const paqueteId = parsePaqueteId(useParams().id)
-  const { backToList } = useNavigation()
+  const { backToList, logInToBuy } = useNavigation()
   const comprador = useCompradorContext()
-  return <PaquetePage key={paqueteId} api={api} paqueteId={paqueteId} onBack={backToList} favoritos={comprador?.favoritos} compra={comprador?.compra} />
+  return <PaquetePage key={paqueteId} api={api} paqueteId={paqueteId} onBack={backToList} favoritos={comprador?.favoritos} compra={comprador?.compra}
+    onIniciarSesion={session ? undefined : logInToBuy} />
 }
 
 /** Rendered behind `RequireRole role="COMPRADOR"`, so the buyer context is present. */

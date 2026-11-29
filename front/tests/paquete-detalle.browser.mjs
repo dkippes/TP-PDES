@@ -29,7 +29,8 @@ after(async () => {
   await server?.close()
 })
 
-async function openPage(t, { role, favorite = false, disponibilidad = 12, photo = paquete.hotel.foto, detailResponse = { status: 200 }, detailGate, lecturasRetenidas = [], mobile = false } = {}) {
+/** `role` is the session restored from the refresh cookie; `loginRole` is the account a login returns. */
+async function openPage(t, { role, loginRole, favorite = false, disponibilidad = 12, photo = paquete.hotel.foto, detailResponse = { status: 200 }, detailGate, lecturasRetenidas = [], mobile = false } = {}) {
   const context = await browser.newContext({ baseURL, viewport: mobile ? { width: 390, height: 844 } : { width: 1280, height: 900 } })
   const page = await context.newPage()
   page.setDefaultTimeout(8000)
@@ -53,6 +54,9 @@ async function openPage(t, { role, favorite = false, disponibilidad = 12, photo 
     if (path === '/api/auth/refresh') return route.fulfill(role ? {
       json: { accessToken: 'test-token', expiresIn: 900, user: { id: 5, nombre: 'Ana', apellido: 'Pérez', role } },
     } : { status: 401, json: {} })
+    if (path === '/api/auth/login' && loginRole) return route.fulfill({
+      json: { accessToken: 'test-token', tokenType: 'Bearer', expiresIn: 900, user: { id: 5, nombre: 'Ana', apellido: 'Pérez', role: loginRole } },
+    })
     if (path === '/api/paquetes') return route.fulfill({ json: [actual()] })
     if (path === '/api/paquetes/buscar') return route.fulfill({ json: {
       contenido: [actual()], pagina: Number(url.searchParams.get('pagina') ?? 0), tamanio: 12, totalElementos: 24, totalPaginas: 2,
@@ -87,6 +91,12 @@ async function openPage(t, { role, favorite = false, disponibilidad = 12, photo 
   })
   t.after(async () => { await context.close(); assert.deepEqual(errors, []) })
   return { page, requests, compras, stock }
+}
+
+async function login(page) {
+  await page.getByLabel('Correo electrónico').fill('ana@example.com')
+  await page.getByLabel('Contraseña').fill('password123')
+  await page.getByRole('button', { name: 'Ingresar', exact: true }).click()
 }
 
 test('a visitor opens the card image, reloads its URL and uses back/forward', async (t) => {
@@ -209,8 +219,32 @@ test('agents and administrators can read a shared URL without buyer actions', as
     await expect(page.getByRole('heading', { name: 'Viaje a Bariloche' })).toBeVisible()
     await expect(page.getByRole('button', { name: /^Cuenta de/ })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Comprar', exact: true })).toHaveCount(0)
+    await expect(page.getByRole('link', { name: 'Iniciá sesión para comprar' })).toHaveCount(0)
     await expect(page.getByRole('button', { name: /favoritos/ })).toHaveCount(0)
   }
+})
+
+test('a visitor is invited to log in from the detail and comes back to buy it', async (t) => {
+  const { page } = await openPage(t, { loginRole: 'COMPRADOR' })
+  await page.goto('/paquetes/1')
+  await expect(page.getByRole('button', { name: 'Comprar', exact: true })).toHaveCount(0)
+  await page.getByRole('link', { name: 'Iniciá sesión para comprar' }).click()
+  await expect(page).toHaveURL(`${baseURL}/login`)
+  await login(page)
+  await expect(page).toHaveURL(`${baseURL}/paquetes/1`)
+  await expect(page.getByRole('button', { name: 'Comprar', exact: true })).toBeEnabled()
+  await expect(page.getByRole('link', { name: 'Iniciá sesión para comprar' })).toHaveCount(0)
+})
+
+test('a visitor sees the invitation to log in disabled when the package is sold out', async (t) => {
+  const { page } = await openPage(t, { disponibilidad: 0 })
+  await page.goto('/paquetes/1')
+  const invitacion = page.getByRole('link', { name: 'Iniciá sesión para comprar' })
+  await expect(invitacion).toBeDisabled()
+  await expect(invitacion).toHaveAccessibleDescription('Agotado')
+  await expect(invitacion).not.toHaveAttribute('href')
+  await invitacion.click({ force: true })
+  await expect(page).toHaveURL(`${baseURL}/paquetes/1`)
 })
 
 test('the detail announces loading while its request is pending', async (t) => {

@@ -13,9 +13,10 @@ type PaquetePageProps = {
   onBack: () => void
   favoritos?: FavoritosControls
   compra?: CompraControls
+  onIniciarSesion?: (paqueteId: number) => void
 }
 
-export function PaquetePage({ api, paqueteId, onBack, favoritos, compra }: Readonly<PaquetePageProps>) {
+export function PaquetePage({ api, paqueteId, onBack, favoritos, compra, onIniciarSesion }: Readonly<PaquetePageProps>) {
   const load = useCallback(async () => {
     if (paqueteId === null) return null
     try {
@@ -35,7 +36,7 @@ export function PaquetePage({ api, paqueteId, onBack, favoritos, compra }: Reado
         <button type="button" onClick={reload} className="mt-4 rounded-lg bg-sky-700 px-5 py-2.5 font-semibold text-white hover:bg-sky-800">Reintentar</button>
       </div>
       : paquete ? <>
-        <PaqueteDetalle key={`detalle-${paquete.id}`} paquete={paquete} favoritos={favoritos} compra={compra} />
+        <PaqueteDetalle key={`detalle-${paquete.id}`} paquete={paquete} favoritos={favoritos} compra={compra} onIniciarSesion={onIniciarSesion} />
         <ValoracionesPaquete key={`valoraciones-${paquete.id}`} paqueteId={paquete.id} />
       </>
         : <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center">
