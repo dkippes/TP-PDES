@@ -125,6 +125,9 @@ test('cards and detail show the price per person and the trip dates with their y
   const card = page.getByRole('article')
   await expect(card.getByText('1 – 10 dic 2027', { exact: true })).toBeVisible()
   await expect(card.getByText('por persona', { exact: true })).toBeVisible()
+  // Only the price says "por"; the agency below it goes by its name alone.
+  await expect(card.getByText('Viajes del Sur', { exact: true })).toBeVisible()
+  await expect(card.getByText('por Viajes del Sur')).toHaveCount(0)
   await page.getByRole('link', { name: 'Ver detalle del viaje a Bariloche' }).click()
   await expect(page.getByText('Precio por persona', { exact: true })).toBeVisible()
 })
@@ -137,6 +140,8 @@ test('a destination typed by hand stays in the Destino field of the results, and
   await page.getByRole('button', { name: 'Buscar', exact: true }).click()
   await expect(page).toHaveURL(`${baseURL}/resultados`)
   await expect(destino).toHaveValue('Patagonia')
+  // The filters show the same free-text search under the name the active filter chip uses.
+  await expect(page.getByRole('complementary', { name: 'Filtros' }).getByLabel('Búsqueda', { exact: true })).toHaveValue('Patagonia')
   await expect.poll(() => requests.findLast((request) => request.path === '/api/paquetes/buscar')?.params.q).toBe('Patagonia')
   await destino.fill('')
   await page.getByRole('button', { name: 'Buscar', exact: true }).click()
