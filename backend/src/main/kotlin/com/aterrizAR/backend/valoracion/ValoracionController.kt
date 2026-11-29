@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 
 @RestController
-@Tag(name = "Valoraciones", description = "Valoraciones anonimas de paquetes, una por compra")
+@Tag(name = "Valoraciones", description = "Valoraciones anonimas de paquetes, una por comprador y paquete")
 class ValoracionController(private val valoracionService: ValoracionService) {
     @GetMapping("/api/paquetes/{paqueteId}/valoraciones")
     @Operation(summary = "Lista las valoraciones publicas y el promedio del paquete, sin identificar a sus compradores")
@@ -33,7 +33,7 @@ class ValoracionController(private val valoracionService: ValoracionService) {
     fun listarPublicas(@PathVariable @Positive paqueteId: Long) = valoracionService.listarPublicas(paqueteId)
 
     @GetMapping("/api/valoraciones/mias")
-    @Operation(summary = "Lista las valoraciones propias asociadas a compras")
+    @Operation(summary = "Lista las valoraciones propias, una por paquete valorado")
     @SecurityRequirement(name = "bearerAuth")
     @ApiResponses(value = [
         ApiResponse(responseCode = "200", description = "Valoraciones del comprador autenticado"),
@@ -44,33 +44,33 @@ class ValoracionController(private val valoracionService: ValoracionService) {
     fun listarPropias(@Parameter(hidden = true) @AuthenticationPrincipal jwt: Jwt) =
         valoracionService.listarPropias(UsuarioAutenticado.from(jwt))
 
-    @PutMapping("/api/compras/{compraId}/valoracion")
-    @Operation(summary = "Crea o edita la valoracion de una compra propia", description = "Puntaje entero de 0 a 10 y comentario opcional de hasta 255 caracteres. Independiente de la compra; reintentos no crean duplicados.")
+    @PutMapping("/api/paquetes/{paqueteId}/valoracion")
+    @Operation(summary = "Crea o edita la valoracion propia de un paquete comprado", description = "Una valoracion por paquete aunque haya varias compras. Puntaje entero de 0 a 10 y comentario opcional de hasta 255 caracteres. Reintentos no crean duplicados.")
     @SecurityRequirement(name = "bearerAuth")
     @ApiResponses(value = [
         ApiResponse(responseCode = "200", description = "Valoracion guardada"),
         ApiResponse(responseCode = "400", description = "ID, puntaje o comentario invalido"),
         ApiResponse(responseCode = "401", description = "JWT ausente o invalido"),
-        ApiResponse(responseCode = "403", description = "Solo disponible para COMPRADOR"),
-        ApiResponse(responseCode = "404", description = "Compra inexistente o ajena, o usuario inexistente"),
+        ApiResponse(responseCode = "403", description = "Solo disponible para COMPRADOR que compro el paquete"),
+        ApiResponse(responseCode = "404", description = "Paquete o usuario inexistente"),
     ])
     fun guardar(
-        @PathVariable @Positive compraId: Long,
+        @PathVariable @Positive paqueteId: Long,
         @Valid @RequestBody request: ValoracionRequestDTO,
         @Parameter(hidden = true) @AuthenticationPrincipal jwt: Jwt,
-    ) = valoracionService.guardar(compraId, request, UsuarioAutenticado.from(jwt))
+    ) = valoracionService.guardar(paqueteId, request, UsuarioAutenticado.from(jwt))
 
-    @DeleteMapping("/api/compras/{compraId}/valoracion")
+    @DeleteMapping("/api/paquetes/{paqueteId}/valoracion")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "Elimina la valoracion de una compra propia", description = "Idempotente: una compra propia sin valoracion tambien devuelve 204. La compra se conserva.")
+    @Operation(summary = "Elimina la valoracion propia de un paquete", description = "Idempotente: sin valoracion propia tambien devuelve 204. Las compras se conservan.")
     @SecurityRequirement(name = "bearerAuth")
     @ApiResponses(value = [
         ApiResponse(responseCode = "204", description = "Valoracion eliminada o ya ausente"),
         ApiResponse(responseCode = "400", description = "ID no positivo o invalido"),
         ApiResponse(responseCode = "401", description = "JWT ausente o invalido"),
         ApiResponse(responseCode = "403", description = "Solo disponible para COMPRADOR"),
-        ApiResponse(responseCode = "404", description = "Compra inexistente o ajena, o usuario inexistente"),
+        ApiResponse(responseCode = "404", description = "Paquete o usuario inexistente"),
     ])
-    fun eliminar(@PathVariable @Positive compraId: Long, @Parameter(hidden = true) @AuthenticationPrincipal jwt: Jwt) =
-        valoracionService.eliminar(compraId, UsuarioAutenticado.from(jwt))
+    fun eliminar(@PathVariable @Positive paqueteId: Long, @Parameter(hidden = true) @AuthenticationPrincipal jwt: Jwt) =
+        valoracionService.eliminar(paqueteId, UsuarioAutenticado.from(jwt))
 }
