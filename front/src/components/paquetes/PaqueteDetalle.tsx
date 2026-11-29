@@ -1,5 +1,3 @@
-import { useState } from 'react'
-import placeholder from '../../assets/paquete-placeholder.svg'
 import type { CompraControls } from '../../types/compra'
 import type { FavoritosControls } from '../../types/favorito'
 import type { PaqueteDetalleDTO } from '../../types/paquete'
@@ -7,6 +5,7 @@ import { DisponibilidadPaquete } from './DisponibilidadPaquete'
 import { disponibilidadVigente, esAgotado } from './disponibilidad'
 import { FavoritoButton } from './FavoritoButton'
 import { FavoritosStatus } from './FavoritosStatus'
+import { FotoHotel } from './FotoHotel'
 import { formatFechaCompleta, formatPrecio } from './format'
 
 const ID_DISPONIBILIDAD = 'disponibilidad-paquete'
@@ -18,17 +17,13 @@ type PaqueteDetalleProps = {
 }
 
 export function PaqueteDetalle({ paquete, favoritos, compra }: Readonly<PaqueteDetalleProps>) {
-  const [fotoFallida, setFotoFallida] = useState(false)
-  const foto = paquete.hotel.foto.trim()
-  const tieneFoto = !!foto && !fotoFallida
   const comprado = compra?.comprados.get(paquete.id) ?? 0
   const disponibilidad = disponibilidadVigente(paquete, compra?.disponibilidades)
   const agotado = esAgotado(disponibilidad)
 
   return <article className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
     <div className="relative">
-      <img src={tieneFoto ? foto : placeholder} alt={tieneFoto ? `Hotel ${paquete.hotel.nombre}` : 'Ilustración de viaje; foto del hotel no disponible'}
-        onError={() => setFotoFallida(true)} className="aspect-[5/3] max-h-96 w-full object-cover sm:aspect-[2/1]" />
+      <FotoHotel foto={paquete.hotel.foto} hotel={paquete.hotel.nombre} className="aspect-[5/3] max-h-96 w-full object-cover sm:aspect-[2/1]" />
       {favoritos && <FavoritoButton destino={paquete.destino} guardado={favoritos.ids.has(paquete.id)}
         disabled={favoritos.disabled} onToggle={() => favoritos.toggle(paquete)} />}
     </div>

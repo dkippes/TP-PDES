@@ -1,8 +1,8 @@
-import placeholder from '../../assets/paquete-placeholder.svg'
 import type { PaqueteResponseDTO } from '../../types/paquete'
 import { DisponibilidadPaquete } from './DisponibilidadPaquete'
 import { esAgotado } from './disponibilidad'
 import { FavoritoButton } from './FavoritoButton'
+import { FotoHotel } from './FotoHotel'
 import { formatPrecio, formatRango } from './format'
 
 type PaqueteCardProps = {
@@ -21,7 +21,7 @@ export function PaqueteCard({ paquete, onVerDetalle, favorito, onComprar, compra
 
   return <article className="relative flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:border-sky-300 hover:shadow-md">
     <div>
-      <img src={placeholder} alt="Ilustración de viaje" className="aspect-[5/3] w-full object-cover" loading="lazy" />
+      <FotoHotel foto={paquete.hotel.foto} hotel={paquete.hotel.nombre} className="aspect-[5/3] w-full object-cover" lazy />
       {comprado > 0 && <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-3 py-1 text-xs font-semibold text-white shadow">
         <span aria-hidden="true">✓</span>{comprado === 1 ? 'Comprado' : `Comprado ${comprado} veces`}
       </span>}
