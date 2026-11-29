@@ -26,12 +26,13 @@ class DevDataSeeder(
     override fun run(vararg args: String) {
         val sur = agenciaIfMissing("Viajes del Sur", "contacto@viajesdelsur.example")
         val andina = agenciaIfMissing("Rumbo Andino", "contacto@rumboandino.example")
-        agenciaIfMissing("Horizonte Turismo", "contacto@horizonte.example")
+        val horizonte = agenciaIfMissing("Horizonte Turismo", "contacto@horizonte.example")
         createIfMissing("admin@gmail.com", "Admin", Administrador())
         createIfMissing("usuario@gmail.com", "Usuario", Comprador())
         createIfMissing("agente@gmail.com", "Agente Sur", Agente(sur))
         createIfMissing("agente.andino@gmail.com", "Agente Andino", Agente(andina))
-        paquetesSeeder.seed(sur, andina)
+        createIfMissing("agente.horizonte@gmail.com", "Agente Horizonte", Agente(horizonte))
+        paquetesSeeder.seed(sur, andina, horizonte)
     }
 
     private fun agenciaIfMissing(nombre: String, email: String): Agencia =

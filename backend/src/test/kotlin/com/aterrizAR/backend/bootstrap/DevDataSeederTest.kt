@@ -54,6 +54,7 @@ class DevDataSeederTest {
             "usuario@gmail.com" to Roles.COMPRADOR,
             "agente@gmail.com" to Roles.AGENTE,
             "agente.andino@gmail.com" to Roles.AGENTE,
+            "agente.horizonte@gmail.com" to Roles.AGENTE,
         )) {
             val usuario = requireNotNull(usuarioRepository.findByCorreo(correo))
             assertEquals(role, usuario.perfil.roleName)
@@ -111,7 +112,9 @@ class DevDataSeederTest {
         val agenteAndino = requireNotNull(usuarioRepository.findByCorreo("agente.andino@gmail.com"))
         assertEquals(sur.id, (agenteSur.perfil as Agente).agencia.id)
         assertEquals(andina.id, (agenteAndino.perfil as Agente).agencia.id)
-        assertTrue(agenciaRepository.findByEmail("contacto@horizonte.example") != null)
+        val horizonte = requireNotNull(agenciaRepository.findByEmail("contacto@horizonte.example"))
+        val agenteHorizonte = requireNotNull(usuarioRepository.findByCorreo("agente.horizonte@gmail.com"))
+        assertEquals(horizonte.id, (agenteHorizonte.perfil as Agente).agencia.id)
         val agencyCount = agenciaRepository.count()
         val userCount = usuarioRepository.count()
         val passwordHash = agenteSur.passwordHash
@@ -133,23 +136,46 @@ class DevDataSeederTest {
     }
 
     @Test
+    fun `demo catalog spreads packages over every agency and destination with realistic prices per person`() {
+        `when`(vueloClient.findAll()).thenReturn(vuelosDiarios())
+        `when`(vueloClient.findDisponibilidad(anyLong())).thenReturn(20)
+
+        seeder.run()
+
+        val paquetes = paqueteRepository.findAll()
+        assertEquals(8, paquetes.size)
+        assertEquals(
+            setOf("Bariloche", "Córdoba", "Mendoza", "Ushuaia", "Madrid", "Río de Janeiro", "Santiago"),
+            paquetes.map { it.destino }.toSet(),
+        )
+        assertEquals(
+            mapOf("Viajes del Sur" to 3, "Rumbo Andino" to 3, "Horizonte Turismo" to 2),
+            paquetes.groupingBy { it.agencia.nombre }.eachCount(),
+        )
+        // Precios en USD por persona, vuelo y hotel incluidos.
+        assertTrue(paquetes.all { it.precio in 300f..3000f }) { paquetes.map { it.destino to it.precio }.toString() }
+        val precio = { destino: String -> paquetes.filter { it.destino == destino }.map { it.precio } }
+        assertTrue(precio("Córdoba").max() < precio("Madrid").min())
+        // Bariloche lo ofrecen dos agencias, con distinto hotel, precio y fecha de salida.
+        val bariloche = paquetes.filter { it.destino == "Bariloche" }
+        assertEquals(2, bariloche.map { it.agencia.id }.distinct().size)
+        assertEquals(2, bariloche.map { it.hotel.id }.distinct().size)
+        assertEquals(2, bariloche.map { it.precio }.distinct().size)
+        assertEquals(2, bariloche.map { it.fechaInicial }.distinct().size)
+        assertTrue(paquetes.all { !it.fechaFinal.isBefore(it.fechaInicial.plusDays(3)) })
+        assertTrue(hotelRepository.findAll().all { it.foto.startsWith("/img/hoteles/") && it.foto.endsWith(".jpg") })
+    }
+
+    @Test
     fun `demo packages use real flight references and remain unique after restarting with newer flights`() {
-        val today = LocalDate.now()
-        val flights = listOf("Bariloche", "Córdoba", "Madrid").flatMapIndexed { index, destino ->
-            listOf(
-                VueloCatalogoDTO(index * 2L + 1, "Buenos Aires", destino, today.plusDays(2), 20),
-                VueloCatalogoDTO(index * 2L + 2, destino, "Buenos Aires", today.plusDays(5), 20),
-            )
-        }
+        val flights = vuelosDiarios()
         `when`(vueloClient.findAll()).thenReturn(flights)
         `when`(vueloClient.findDisponibilidad(anyLong())).thenReturn(20)
 
         seeder.run()
 
-        val original = paqueteRepository.findAll().associateBy { it.destino }
-        assertEquals(setOf("Bariloche", "Córdoba", "Madrid"), original.keys)
-        assertEquals(3L, hotelRepository.count())
-        for (paquete in original.values) {
+        val original = paqueteRepository.findAll()
+        for (paquete in original) {
             val ida = flights.single { it.id == paquete.vueloIdaId }
             val vuelta = flights.single { it.id == paquete.vueloVueltaId }
             assertEquals(paquete.destino, ida.destino)
@@ -157,37 +183,30 @@ class DevDataSeederTest {
             assertEquals(ida.fecha, paquete.fechaInicial)
             assertEquals(vuelta.fecha, paquete.fechaFinal)
         }
-        `when`(vueloClient.findAll()).thenReturn(flights.map { it.copy(id = it.id + 100, fecha = it.fecha.plusDays(10)) })
+        val hoteles = hotelRepository.count()
+        `when`(vueloClient.findAll()).thenReturn(flights.map { it.copy(id = it.id + 1000, fecha = it.fecha.plusDays(10)) })
         seeder.run()
         seeder.run()
-        assertEquals(original.mapValues { it.value.id }, paqueteRepository.findAll().associate { it.destino to it.id })
-        assertEquals(3L, hotelRepository.count())
+        assertEquals(original.map { it.id }.toSet(), paqueteRepository.findAll().map { it.id }.toSet())
+        assertEquals(hoteles, hotelRepository.count())
         mockMvc.perform(get("/api/paquetes"))
             .andExpect(status().isOk)
-            .andExpect(jsonPath("$.length()").value(3))
+            .andExpect(jsonPath("$.length()").value(8))
     }
 
     @Test
     fun `demo hotels get their photo and blank ones are filled without overwriting a photo loaded by hand`() {
         hotelRepository.save(Hotel(nombre = "Hotel del Lago", pais = "Argentina", foto = " "))
         hotelRepository.save(Hotel(nombre = "Hotel Madrid Centro", pais = "España", foto = "https://example.com/propia.jpg"))
-        val today = LocalDate.now()
-        `when`(vueloClient.findAll()).thenReturn(listOf("Bariloche", "Córdoba", "Madrid").flatMapIndexed { index, destino ->
-            listOf(
-                VueloCatalogoDTO(index * 2L + 1, "Buenos Aires", destino, today.plusDays(2), 20),
-                VueloCatalogoDTO(index * 2L + 2, destino, "Buenos Aires", today.plusDays(5), 20),
-            )
-        })
+        `when`(vueloClient.findAll()).thenReturn(vuelosDiarios())
         `when`(vueloClient.findDisponibilidad(anyLong())).thenReturn(20)
 
         seeder.run()
 
         val fotos = hotelRepository.findAll().associate { it.nombre to it.foto }
-        assertEquals(mapOf(
-            "Hotel del Lago" to "/img/hoteles/hotel-del-lago.jpg",
-            "Hotel Córdoba Centro" to "/img/hoteles/hotel-cordoba-centro.jpg",
-            "Hotel Madrid Centro" to "https://example.com/propia.jpg",
-        ), fotos)
+        assertEquals("/img/hoteles/hotel-del-lago.jpg", fotos["Hotel del Lago"])
+        assertEquals("/img/hoteles/hotel-cordoba-centro.jpg", fotos["Hotel Córdoba Centro"])
+        assertEquals("https://example.com/propia.jpg", fotos["Hotel Madrid Centro"])
     }
 
     @Test
@@ -229,5 +248,23 @@ class DevDataSeederTest {
             assertTrue(context.getBeansOfType(DevDataSeeder::class.java).isEmpty())
             assertTrue(context.getBeansOfType(DevPaquetesSeeder::class.java).isEmpty())
         }
+    }
+
+    // Ida y vuelta todos los días del próximo mes, para cada destino demo.
+    private fun vuelosDiarios(): List<VueloCatalogoDTO> {
+        val today = LocalDate.now()
+        return DESTINOS.flatMapIndexed { index, destino ->
+            (1..30).flatMap { dia ->
+                val id = (index * 100L + dia) * 2
+                listOf(
+                    VueloCatalogoDTO(id, "Buenos Aires", destino, today.plusDays(dia.toLong()), 20),
+                    VueloCatalogoDTO(id + 1, destino, "Buenos Aires", today.plusDays(dia.toLong()), 20),
+                )
+            }
+        }
+    }
+
+    private companion object {
+        val DESTINOS = listOf("Bariloche", "Córdoba", "Mendoza", "Salta", "Ushuaia", "Madrid", "Miami", "Río de Janeiro", "Santiago")
     }
 }
