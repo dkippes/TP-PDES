@@ -13,12 +13,10 @@ import { rutas } from './rutas'
 type CatalogoRouteProps = { api: PaquetesApi }
 
 export function InicioRoute({ api, session }: Readonly<CatalogoRouteProps & { session: SesionAutenticada | null }>) {
-  const navigate = useNavigate()
   const { openPackage, search, logInToBuy } = useNavigation()
   const comprador = useCompradorContext()
   return <HomePage api={api} onVerDetalle={openPackage} onSearch={search} favoritos={comprador?.favoritos} compra={comprador?.compra}
-    onIniciarSesion={session ? undefined : logInToBuy}
-    invitacion={session ? undefined : { onRegister: () => navigate(rutas.registro), onLogin: () => navigate(rutas.login) }} />
+    onIniciarSesion={session ? undefined : logInToBuy} />
 }
 
 export function ResultadosRoute({ api, session }: Readonly<CatalogoRouteProps & { session: SesionAutenticada | null }>) {
