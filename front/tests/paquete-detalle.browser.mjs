@@ -128,6 +128,10 @@ test('cards and detail show the price per person and the trip dates with their y
   // Only the price says "por"; the agency below it goes by its name alone.
   await expect(card.getByText('Viajes del Sur', { exact: true })).toBeVisible()
   await expect(card.getByText('por Viajes del Sur')).toHaveCount(0)
+  // The agency closes the card on its own line, below the price block.
+  const precio = await card.getByText('por persona', { exact: true }).boundingBox()
+  const agencia = await card.getByText('Viajes del Sur', { exact: true }).boundingBox()
+  assert.ok(agencia.y >= precio.y + precio.height, 'the agency sits below the price')
   await page.getByRole('link', { name: 'Ver detalle del viaje a Bariloche' }).click()
   await expect(page.getByText('Precio por persona', { exact: true })).toBeVisible()
 })
