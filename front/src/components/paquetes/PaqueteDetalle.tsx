@@ -54,7 +54,7 @@ export function PaqueteDetalle({ paquete, favoritos, compra, onIniciarSesion }: 
           </button>
         </div>}
         {!compra && onIniciarSesion && <InvitacionComprar onIniciarSesion={() => onIniciarSesion(paquete.id)} agotado={agotado}
-          describedBy={disponibilidad === null ? undefined : ID_DISPONIBILIDAD} />}
+          describedBy={disponibilidad === null ? undefined : ID_DISPONIBILIDAD} className="px-6 py-3" />}
       </div>
       {favoritos && <FavoritosStatus favoritos={favoritos} />}
     </div>
