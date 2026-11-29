@@ -45,7 +45,7 @@ export function PaqueteCard({ paquete, onVerDetalle, favorito, onComprar, onInic
         Viaje desde {paquete.origen} a {paquete.destino}, con vuelos de ida y vuelta y estadía en {paquete.hotel.nombre}.
       </p>
       <div className="mt-auto flex items-end justify-between gap-3 pt-4">
-        <p className="text-xs text-slate-500">por {paquete.agencia.nombre}</p>
+        <p className="text-xs text-slate-500">{paquete.agencia.nombre}</p>
         <p className="text-right"><span className="block text-2xl font-bold text-slate-900">{formatPrecio(paquete.precio)}</span>
           <span className="text-xs text-slate-500">por persona</span></p>
       </div>
