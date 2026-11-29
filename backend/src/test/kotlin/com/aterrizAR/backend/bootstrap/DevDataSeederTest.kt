@@ -3,6 +3,7 @@ package com.aterrizAR.backend.bootstrap
 import com.aterrizAR.backend.agencia.AgenciaRepository
 import com.aterrizAR.backend.hotel.HotelRepository
 import com.aterrizAR.backend.model.Agente
+import com.aterrizAR.backend.model.Hotel
 import com.aterrizAR.backend.model.Roles
 import com.aterrizAR.backend.paquete.PaqueteRepository
 import com.aterrizAR.backend.paquete.VueloCatalogoDTO
@@ -164,6 +165,40 @@ class DevDataSeederTest {
         mockMvc.perform(get("/api/paquetes"))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.length()").value(3))
+    }
+
+    @Test
+    fun `demo hotels get their photo and blank ones are filled without overwriting a photo loaded by hand`() {
+        hotelRepository.save(Hotel(nombre = "Hotel del Lago", pais = "Argentina", foto = " "))
+        hotelRepository.save(Hotel(nombre = "Hotel Madrid Centro", pais = "España", foto = "https://example.com/propia.jpg"))
+        val today = LocalDate.now()
+        `when`(vueloClient.findAll()).thenReturn(listOf("Bariloche", "Córdoba", "Madrid").flatMapIndexed { index, destino ->
+            listOf(
+                VueloCatalogoDTO(index * 2L + 1, "Buenos Aires", destino, today.plusDays(2), 20),
+                VueloCatalogoDTO(index * 2L + 2, destino, "Buenos Aires", today.plusDays(5), 20),
+            )
+        })
+        `when`(vueloClient.findDisponibilidad(anyLong())).thenReturn(20)
+
+        seeder.run()
+
+        val fotos = hotelRepository.findAll().associate { it.nombre to it.foto }
+        assertEquals(mapOf(
+            "Hotel del Lago" to "/img/hoteles/hotel-del-lago.jpg",
+            "Hotel Córdoba Centro" to "/img/hoteles/hotel-cordoba-centro.jpg",
+            "Hotel Madrid Centro" to "https://example.com/propia.jpg",
+        ), fotos)
+    }
+
+    @Test
+    fun `a demo hotel without photo gets it even when flight service is unavailable`() {
+        hotelRepository.save(Hotel(nombre = "Hotel Córdoba Centro", pais = "Argentina", foto = ""))
+        `when`(vueloClient.findAll()).thenThrow(ResourceAccessException("offline"))
+
+        seeder.run()
+
+        assertEquals("/img/hoteles/hotel-cordoba-centro.jpg", requireNotNull(hotelRepository.findByNombreAndPais("Hotel Córdoba Centro", "Argentina")).foto)
+        assertEquals(1L, hotelRepository.count())
     }
 
     @Test

@@ -24,6 +24,16 @@ class DevPaquetesSeeder(
     private val logger = LoggerFactory.getLogger(javaClass)
 
     fun seed(sur: Agencia, andina: Agencia) {
+        val demos = listOf(
+            PaqueteDemo("Bariloche", "Hotel del Lago", "Argentina", "hotel-del-lago.jpg", 230000f, sur),
+            PaqueteDemo("Córdoba", "Hotel Córdoba Centro", "Argentina", "hotel-cordoba-centro.jpg", 180000f, sur),
+            PaqueteDemo("Madrid", "Hotel Madrid Centro", "España", "hotel-madrid-centro.jpg", 1250000f, andina),
+        )
+        // Hoteles demo creados antes de que tuvieran foto: se completan aunque flying-service no responda.
+        for (demo in demos) {
+            val hotel = hotelRepository.findByNombreAndPais(demo.hotel, demo.pais) ?: continue
+            if (hotel.foto.isBlank()) hotelRepository.save(Hotel(id = hotel.id, nombre = hotel.nombre, pais = hotel.pais, foto = demo.fotoUrl))
+        }
         val vuelos = try {
             vueloClient.findAll()
                 .filter { it.disponibilidad > 0 && !it.fecha.isBefore(LocalDate.now()) }
@@ -33,18 +43,13 @@ class DevPaquetesSeeder(
             return
         }
 
-        val demos = listOf(
-            PaqueteDemo("Bariloche", "Hotel del Lago", "Argentina", 230000f, sur),
-            PaqueteDemo("Córdoba", "Hotel Córdoba Centro", "Argentina", 180000f, sur),
-            PaqueteDemo("Madrid", "Hotel Madrid Centro", "España", 1250000f, andina),
-        )
         for (demo in demos) {
             val ida = vuelos.firstOrNull { it.origen == ORIGEN && it.destino == demo.destino } ?: continue
             val vuelta = vuelos.firstOrNull {
                 it.origen == demo.destino && it.destino == ORIGEN && !it.fecha.isBefore(ida.fecha.plusDays(2))
             } ?: continue
             val hotel = hotelRepository.findByNombreAndPais(demo.hotel, demo.pais)
-                ?: hotelRepository.save(Hotel(nombre = demo.hotel, pais = demo.pais, foto = ""))
+                ?: hotelRepository.save(Hotel(nombre = demo.hotel, pais = demo.pais, foto = demo.fotoUrl))
             // La identidad demo no depende de las fechas: reiniciar otro día no duplica el paquete.
             if (paqueteRepository.existsByAgencia_IdAndHotel_IdAndDestinoAndOrigen(
                     requireNotNull(demo.agencia.id), requireNotNull(hotel.id), demo.destino, ORIGEN,
@@ -71,9 +76,13 @@ class DevPaquetesSeeder(
         val destino: String,
         val hotel: String,
         val pais: String,
+        val foto: String,
         val precio: Float,
         val agencia: Agencia,
-    )
+    ) {
+        // El front sirve las fotos demo desde front/public/img/hoteles.
+        val fotoUrl get() = "/img/hoteles/$foto"
+    }
 
     private companion object {
         const val ORIGEN = "Buenos Aires"
