@@ -22,6 +22,7 @@ class DevDataSeeder(
     private val agenciaRepository: AgenciaRepository,
     private val paquetesSeeder: DevPaquetesSeeder,
     private val comprasSeeder: DevComprasSeeder,
+    private val valoracionesSeeder: DevValoracionesSeeder,
 ) : CommandLineRunner {
     @Transactional
     override fun run(vararg args: String) {
@@ -36,6 +37,7 @@ class DevDataSeeder(
         for ((correo, nombre, apellido) in COMPRADORES) createIfMissing(correo, nombre, Comprador(), apellido)
         paquetesSeeder.seed(sur, andina, horizonte)
         comprasSeeder.seed()
+        valoracionesSeeder.seed()
     }
 
     private fun agenciaIfMissing(nombre: String, email: String): Agencia =
