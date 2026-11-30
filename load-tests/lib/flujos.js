@@ -1,7 +1,7 @@
 import http from "k6/http";
 import exec from "k6/execution";
 import { check, group, sleep } from "k6";
-import { BASE_URL } from "./config.js";
+import { BASE_URL, PROB_COMPRA } from "./config.js";
 import { authHeaders, prepararCompradores } from "./auth.js";
 
 // Filtros fijos de búsqueda; se elige uno al azar en cada iteración.
@@ -133,6 +133,25 @@ export function comprador(data) {
     check(res, { "historial de compras 200": (r) => r.status === 200 });
   });
   sleep(1);
+
+  if (Math.random() < PROB_COMPRA) {
+    group("compra", () => {
+      // 409 es el rechazo esperado cuando los vuelos se quedan sin asientos.
+      const res = http.post(
+        `${BASE_URL}/api/compras`,
+        JSON.stringify({ paqueteId: id, operacionId: crypto.randomUUID() }),
+        {
+          ...params("POST /api/compras"),
+          responseCallback: http.expectedStatuses(201, 409),
+        },
+      );
+      check(res, {
+        "compra 201 o sin asientos 409": (r) =>
+          r.status === 201 || r.status === 409,
+      });
+    });
+    sleep(1);
+  }
 }
 
 // Mezcla realista: 80% visitantes, 20% compradores.

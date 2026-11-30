@@ -15,9 +15,9 @@ test('public reviews need no token and preserve a zero average and anonymous con
   assert.deepEqual(await createValoracionesPublicasApi(requestJson).listar(7), resultado)
 })
 
-test('review operations use authenticated transport and the purchase id, independently from buying', async (t) => {
+test('review operations use authenticated transport and the package id, independently from buying', async (t) => {
   const requests = []
-  const propia = { compraId: 4, valoracion: { id: 9, puntaje: 10, comentario: null, fecha: '2026-10-25T12:00:00Z' } }
+  const propia = { paqueteId: 4, valoracion: { id: 9, puntaje: 10, comentario: null, fecha: '2026-10-25T12:00:00Z' } }
   t.mock.method(globalThis, 'fetch', async (url, options) => {
     assert.equal(options.headers.Authorization, 'Bearer buyer')
     requests.push([options.method, new URL(url).pathname, options.body ? JSON.parse(options.body) : undefined])
@@ -30,13 +30,13 @@ test('review operations use authenticated transport and the purchase id, indepen
   await api.eliminar(4)
   assert.deepEqual(requests, [
     ['GET', '/api/valoraciones/mias', undefined],
-    ['PUT', '/api/compras/4/valoracion', { puntaje: 10 }],
-    ['DELETE', '/api/compras/4/valoracion', undefined],
+    ['PUT', '/api/paquetes/4/valoracion', { puntaje: 10 }],
+    ['DELETE', '/api/paquetes/4/valoracion', undefined],
   ])
 })
 
 test('a failed rating preserves the status and message for retry without purchasing again', async (t) => {
-  t.mock.method(globalThis, 'fetch', async () => Response.json({ message: 'Compra no encontrada' }, { status: 404 }))
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ message: 'Solo se pueden valorar paquetes comprados' }, { status: 403 }))
   const api = createValoracionesApi(createAuthenticatedRequest('buyer', events))
-  await assert.rejects(api.guardar(4, { puntaje: 5, comentario: 'Viaje' }), { status: 404, message: 'Compra no encontrada' })
+  await assert.rejects(api.guardar(4, { puntaje: 5, comentario: 'Viaje' }), { status: 403, message: 'Solo se pueden valorar paquetes comprados' })
 })

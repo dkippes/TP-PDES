@@ -1,4 +1,4 @@
-# API interna de vuelos: Deployment con probes y rolling update, más su Service.
+# API interna de vuelos: Deployment con probes, rolling update y autoscaling (HPA), más su Service.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -8,7 +8,8 @@ metadata:
     app.kubernetes.io/name: flying-service
     app.kubernetes.io/part-of: aterrizar
 spec:
-  replicas: 1
+  # No se define `replicas`: la cantidad la maneja el HPA de más abajo. Arranca en 1
+  # para que el seeder de vuelos demo no corra dos veces con la base vacía.
   # Actualiza sin corte: primero levanta la réplica nueva, después baja la vieja.
   strategy:
     type: RollingUpdate
@@ -114,3 +115,35 @@ spec:
   ports:
     - port: 8081
       targetPort: 8081
+---
+# Escala flying-service entre 1 y 2 réplicas según el uso de CPU (requiere metrics-server).
+# Mismo criterio que el backend; el máximo es menor porque recibe menos carga.
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: flying-service
+  namespace: aterrizar
+  labels:
+    app.kubernetes.io/name: flying-service
+    app.kubernetes.io/part-of: aterrizar
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: flying-service
+  minReplicas: 1
+  maxReplicas: 2
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 50
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: 30
+      policies:
+        - type: Pods
+          value: 1
+          periodSeconds: 15

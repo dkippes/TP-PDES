@@ -40,7 +40,7 @@ export function PaqueteRoute({ api, session }: Readonly<CatalogoRouteProps & { s
   const { backToList, backLabel, logInToBuy } = useNavigation()
   const comprador = useCompradorContext()
   return <PaquetePage key={paqueteId} api={api} paqueteId={paqueteId} onBack={backToList} backLabel={backLabel} favoritos={comprador?.favoritos} compra={comprador?.compra}
-    onIniciarSesion={session ? undefined : logInToBuy} />
+    valoraciones={comprador?.valoraciones} onIniciarSesion={session ? undefined : logInToBuy} />
 }
 
 /** Rendered behind `RequireRole role="COMPRADOR"`, so the buyer context is present. */
@@ -59,5 +59,5 @@ export function ComprasRoute() {
   const comprador = useCompradorContext()
   if (!comprador) return null
   const { compras, loading, error, reload } = comprador.historial
-  return <ComprasPage compras={compras} loading={loading} error={error} onRetry={reload} onHome={() => navigate(rutas.inicio)} valoracionesApi={comprador.valoracionesApi} />
+  return <ComprasPage compras={compras} loading={loading} error={error} onRetry={reload} onHome={() => navigate(rutas.inicio)} valoraciones={comprador.valoraciones} />
 }

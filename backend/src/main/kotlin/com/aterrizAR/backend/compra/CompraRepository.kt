@@ -15,6 +15,8 @@ interface CompraRepository : JpaRepository<Compra, Long> {
 
     fun existsByPaqueteId(paqueteId: Long): Boolean
 
+    fun existsByComprador_IdAndPaquete_Id(compradorId: Long, paqueteId: Long): Boolean
+
     @Query("""
         SELECT c FROM Compra c JOIN FETCH c.paquete p JOIN FETCH p.hotel JOIN FETCH p.agencia
         WHERE c.comprador.id = :compradorId ORDER BY c.fecha DESC, c.id DESC
