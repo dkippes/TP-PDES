@@ -99,6 +99,8 @@ spec:
                 path: dashboards.yml
               - key: aterrizar-overview.json
                 path: json/aterrizar-overview.json
+              - key: aterrizar-k6.json
+                path: json/aterrizar-k6.json
 ---
 apiVersion: v1
 kind: Service
@@ -109,9 +111,11 @@ metadata:
     app.kubernetes.io/name: grafana
     app.kubernetes.io/part-of: aterrizar
 spec:
+  # LoadBalancer: Docker Desktop lo publica en localhost:3005, sin port-forward.
+  type: LoadBalancer
   selector:
     app.kubernetes.io/name: grafana
   ports:
     - name: http
-      port: 3000
+      port: 3005
       targetPort: http

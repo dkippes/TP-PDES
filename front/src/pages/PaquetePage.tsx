@@ -4,6 +4,7 @@ import type { PaquetesApi } from '../api/paquetes'
 import { PaqueteDetalle } from '../components/paquetes/PaqueteDetalle'
 import { ValoracionesPaquete } from '../components/valoraciones/ValoracionesPaquete'
 import { useRemoteData } from '../hooks/useRemoteData'
+import type { ValoracionesControls } from '../hooks/useValoraciones'
 import type { CompraControls } from '../types/compra'
 import type { FavoritosControls } from '../types/favorito'
 
@@ -13,9 +14,10 @@ type PaquetePageProps = {
   onBack: () => void
   favoritos?: FavoritosControls
   compra?: CompraControls
+  valoraciones?: ValoracionesControls
 }
 
-export function PaquetePage({ api, paqueteId, onBack, favoritos, compra }: Readonly<PaquetePageProps>) {
+export function PaquetePage({ api, paqueteId, onBack, favoritos, compra, valoraciones }: Readonly<PaquetePageProps>) {
   const load = useCallback(async () => {
     if (paqueteId === null) return null
     try {
@@ -36,7 +38,9 @@ export function PaquetePage({ api, paqueteId, onBack, favoritos, compra }: Reado
       </div>
       : paquete ? <>
         <PaqueteDetalle key={`detalle-${paquete.id}`} paquete={paquete} favoritos={favoritos} compra={compra} />
-        <ValoracionesPaquete key={`valoraciones-${paquete.id}`} paqueteId={paquete.id} />
+        {/* Only a buyer who bought the package can rate it; everyone else just reads the public ratings. */}
+        <ValoracionesPaquete key={`valoraciones-${paquete.id}`} paqueteId={paquete.id} destino={paquete.destino}
+          propias={compra?.comprados.has(paquete.id) ? valoraciones : undefined} />
       </>
         : <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center">
           <h1 className="text-2xl font-bold text-slate-900">Paquete no encontrado</h1>

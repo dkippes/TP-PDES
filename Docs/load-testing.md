@@ -7,17 +7,19 @@ Los scripts están en `load-tests/` y se ejecutan con k6 dentro de Docker Compos
 | Test | Archivo | Qué evalúa |
 | --- | --- | --- |
 | Smoke | `smoke.js` | Que el flujo funciona con carga mínima (3 usuarios, 30 s). Es el que corre el workflow de GitHub. |
-| Load | `load.js` | Comportamiento con la carga esperada: sube a 20 usuarios en 1 min, los sostiene 3 min y baja en 30 s. |
-| Stress | `stress.js` | Sube por encima de lo esperado (20, 50, 100 y 150 usuarios) para ver dónde se degrada, y baja a 5 para ver si se recupera. |
-| Spike | `spike.js` | Un salto brusco de 5 a 150 usuarios en 10 s, 1 min de pico y vuelta a 5. |
+| Load | `load.js` | Comportamiento con la carga esperada: sube a 20 usuarios en 30 s, los sostiene 1 min y baja en 15 s. |
+| Stress | `stress.js` | Sube por encima de lo esperado (20, 50, 100 y 150 usuarios, 30 s cada escalón y 45 s de pico) para ver dónde se degrada, y baja a 5 para ver si se recupera. |
+| Spike | `spike.js` | Un salto brusco de 5 a 150 usuarios en 10 s, 45 s de pico y vuelta a 5. |
+| Demo | `demo.js` | Para mostrar el autoscaling en una presentación: 150 usuarios en 10 s, 70 s de pico y vuelta a 5 (1 min 45 s). Con la carga de golpe, el HPA pide varias réplicas en una sola decisión. No es un test de carga más. |
 
 No se implementan soak (carga moderada durante horas, para detectar fugas de memoria o conexiones) porque dura horas y no entra en el alcance del TP, ni breakpoint (subir hasta que algo se rompe) porque se superpone con stress.
 
-Todos los tests duran menos de 7 minutos. El access token de los compradores no se renueva durante el test: vence a los 15 minutos por defecto en Compose (1 hora con el `.env` de ejemplo, según `JWT_EXPIRATION_MS`).
+Todos los tests duran 3,5 minutos o menos. El access token de los compradores no se renueva durante el test: vence a los 15 minutos por defecto en Compose (1 hora con el `.env` de ejemplo, según `JWT_EXPIRATION_MS`).
 
 ## Qué se simula
 
-- **Mezcla 80/20.** Cada iteración es, con 80% de probabilidad, un visitante (catálogo, búsqueda con filtros fijos, detalle y valoraciones de un paquete al azar) y, con 20%, un comprador (listar favoritos, agregar y quitar un favorito, ver historial de compras). Hay 1 segundo de pausa entre pasos, como un usuario real.
+- **Mezcla 80/20.** Cada iteración es, con 80% de probabilidad, un visitante (catálogo, búsqueda con filtros fijos, detalle y valoraciones de un paquete al azar) y, con 20%, un comprador (listar favoritos, agregar y quitar un favorito, ver historial de compras y, opcionalmente, comprar). Hay 1 segundo de pausa entre pasos, como un usuario real.
+- **Compras opcionales.** Con `-e PROB_COMPRA=0.1`, el 10% de las iteraciones de comprador termina en una compra de un paquete al azar (2% del total). Por defecto es 0: cada compra descuenta asientos en flying-service, bloquea la edición del paquete y queda en la base. Cuando los vuelos se quedan sin asientos, el backend responde 409; k6 lo toma como respuesta esperada y en Grafana se ve como compra `rechazada`.
 - **Pool de compradores.** En el `setup` se crean (si faltan) las cuentas `carga01@loadtest.com`, `carga02@loadtest.com`, etc., con la contraseña de desarrollo, y se obtiene un token de cada una. La creación es idempotente: si la cuenta ya existe (409) se reutiliza. Cada usuario virtual usa siempre la misma cuenta. Se usa un pool y no una sola cuenta porque las escrituras de favoritos bloquean la fila del usuario: con una sola cuenta los usuarios virtuales se serializarían y se mediría esa espera, no el sistema. El pool tiene 20 cuentas por defecto (`LOAD_BUYER_POOL`), una por usuario en smoke y load. En stress y spike hay más usuarios que cuentas y se reparten entre ellas; como solo el 20% de las iteraciones es de comprador, la espera por cuenta compartida es chica, pero existe.
 - **Cuentas en la base de desarrollo.** Quedan en la base después del test. Se borran con `docker compose down -v`.
 - Los requests se etiquetan con un nombre fijo (`GET /api/paquetes/{id}`) para que k6 no genere una serie por cada id.
@@ -58,7 +60,7 @@ El stress acepta `-e ESCALA=N`, que multiplica los escalones de usuarios para bu
 
 ### Todos los tests de una
 
-`load-tests/all-tests.sh` corre smoke, load, stress y spike uno atrás del otro (unos 15 minutos). Cada uno deja su reporte en `load-tests/results/<test>.html`; si uno falla sigue con el resto y al final imprime un resumen:
+`load-tests/all-tests.sh` corre smoke, load, stress y spike uno atrás del otro (unos 8 minutos). Cada uno deja su reporte en `load-tests/results/<test>.html`; si uno falla sigue con el resto y al final imprime un resumen:
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.loadtest.yml run --rm --entrypoint sh k6 all-tests.sh
@@ -74,13 +76,15 @@ Con el cluster local de [Docs/kubernetes.md](kubernetes.md) levantado, el backen
 LOAD_BASE_URL=http://host.docker.internal docker compose -f docker-compose.yml -f docker-compose.loadtest.yml run --rm k6 run load.js
 ```
 
-En otra terminal, para ver cómo escala el HPA del backend (1 a 3 réplicas, 80% de CPU):
+El Ingress sirve `/api` en `http://localhost`, por eso la URL no lleva puerto.
+
+En otra terminal, para ver cómo escalan el backend (1 a 4 réplicas) y flying-service (1 a 2), ambos con un objetivo de 50% de CPU:
 
 ```bash
 kubectl get hpa -n aterrizar -w
 ```
 
-El Ingress sirve `/api` en `http://localhost`, por eso la URL no lleva puerto.
+Para verlo en Grafana, ver [Ver el escalado en Grafana](#ver-el-escalado-en-grafana).
 
 ## Cómo leer la salida de k6
 
@@ -118,13 +122,42 @@ docker compose -f docker-compose.yml -f docker-compose.observability.yml -f dock
   run --rm k6 run -o experimental-prometheus-rw load.js
 ```
 
-Abrí el dashboard **AterrizAR - Test de carga (k6)** en Grafana (Dashboards > AterrizAR). Arriba muestra lo que ve el cliente (usuarios virtuales, requests por segundo, p95 y p99, errores y checks) y abajo lo que pasa en el servidor (p95 de Spring, CPU y conexiones activas al pool de base de datos), para correlacionar el momento en que sube la latencia con el recurso que se satura. Prometheus recibe los datos porque se inicia con `--web.enable-remote-write-receiver`.
+Abrí el dashboard **AterrizAR - Test de carga (k6)** en Grafana (Dashboards > AterrizAR). Prometheus recibe los datos de k6 porque se inicia con `--web.enable-remote-write-receiver`. El dashboard tiene cuatro filas. En todos los paneles, salvo los de la fila de carga, la curva punteada gris es la cantidad de usuarios virtuales, con su eje a la derecha:
+
+| Fila | Qué muestra |
+| --- | --- |
+| Carga (k6) | Lo que ve el cliente: usuarios virtuales, requests por segundo, tasa de error, p95 y p99, checks |
+| Escalado (Kubernetes) | Réplicas por servicio, CPU respecto del request (lo que mira el HPA, con la línea del objetivo en 50%) y requests por segundo de cada réplica |
+| Servidor | Requests por segundo, p95, errores 5xx, requests en curso, CPU y heap por réplica, pool de conexiones (activas y esperando) y pausas de GC |
+| Negocio | Compras y ventas de vuelos por resultado, importe comprado, logins y registros |
+
+Con Docker Compose la fila de escalado muestra siempre una réplica. Las compras solo aparecen con `-e PROB_COMPRA` mayor a 0; los logins y registros, al inicio, porque los hace el `setup()`.
 
 Ojo al leerlo: k6 envía sus percentiles y la tasa de checks **acumulados desde el inicio del test**, así que esos paneles no bajan cuando baja la carga. Para ver la evolución minuto a minuto (por ejemplo, si el sistema se recupera después del pico) mirá **p95 del servidor (último minuto)**, que sale del histograma de Spring. Usuarios virtuales, requests por segundo y tasa de error sí son por intervalo.
 
+### Ver el escalado en Grafana
+
+En Kubernetes, Prometheus y Grafana corren dentro del clúster y Docker Desktop los publica en `localhost:9090` y `localhost:3005` (sus Services son de tipo `LoadBalancer`). k6 sigue corriendo con Docker Compose y le manda las métricas al Prometheus del clúster a través de `host.docker.internal:9090`. Con el stack de [Docs/kubernetes.md](kubernetes.md) levantado, abrí el dashboard **AterrizAR - Test de carga (k6)** en http://localhost:3005/d/aterrizar-k6 y corré el stress con las dos URLs apuntando al clúster:
+
+```bash
+LOAD_BASE_URL=http://host.docker.internal LOAD_PROMETHEUS_RW_URL=http://host.docker.internal:9090/api/v1/write \
+  docker compose -f docker-compose.yml -f docker-compose.loadtest.yml run --rm k6 run -o experimental-prometheus-rw -e PROB_COMPRA=0.1 demo.js
+```
+
+Con `demo.js`, en una corrida del 28/11/2026 el backend tuvo 3 réplicas listas a los ~50 s y 4 a los ~1:35, y volvió a 1 menos de un minuto después de terminar el test. Con `stress.js` el escalado es gradual, de a una réplica por escalón, y tarda el doble. En Kubernetes, Prometheus lee las métricas cada 5 s y el dashboard se actualiza cada 5 s.
+
+Qué se ve en la fila **Escalado**:
+
+1. Al subir los usuarios, la CPU respecto del request pasa la línea del 50%.
+2. El HPA mira la CPU cada 15 segundos y suma réplicas, hasta 4 en el backend y 2 en flying-service. Cada pod nuevo tarda entre 30 y 60 segundos en arrancar y pasar la readiness, y recién ahí aparece en el panel de réplicas.
+3. En **Requests por segundo por réplica** aparece una serie por cada pod nuevo y la carga se reparte.
+4. Cuando el test baja a 5 usuarios, el HPA espera 30 segundos y quita una réplica cada 15 segundos. La bajada puede terminar unos segundos después del test.
+
+Los márgenes son bajos a propósito, para que el escalado se vea con la carga de los tests: request de 250m de CPU por pod y objetivo del 50%, o sea que una réplica que usa más de 125m de CPU en promedio ya pide otra. Los valores están en los `HorizontalPodAutoscaler` de `k8s/backend.yaml` y `k8s/flying-service.yaml`.
+
 ## Resultados
 
-Corrida del 19/11/2026 con backend y flying-service en imagen runtime (`docker-compose.runtime.yml`), perfil `dev`, y k6 en la misma máquina (Docker Desktop, 7,7 GB). Datos demo: 3 paquetes. Los tiempos son los del escenario medido, sin el setup. Sirven como referencia, no como números de producción.
+Corrida del 19/11/2026 con backend y flying-service en imagen runtime (`docker-compose.runtime.yml`), perfil `dev`, y k6 en la misma máquina (Docker Desktop, 7,7 GB). Datos demo: 3 paquetes. Se hizo con la duración anterior de los tests (load de 4,5 min, stress de 6,5 min y spike de 3 min), así que la cantidad de requests no se compara con corridas nuevas. Los tiempos son los del escenario medido, sin el setup. Sirven como referencia, no como números de producción.
 
 | Test | VUs máx. | Requests | Requests/s | p95 | Máx. | Errores | Umbrales |
 | --- | --- | --- | --- | --- | --- | --- | --- |

@@ -142,7 +142,8 @@ spec:
     - port: 8080
       targetPort: 8080
 ---
-# Escala el backend entre 1 y 3 réplicas según el uso de CPU (requiere metrics-server).
+# Escala el backend entre 1 y 4 réplicas según el uso de CPU (requiere metrics-server).
+# El objetivo es bajo a propósito para que un test de stress muestre el escalado.
 apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:
@@ -157,11 +158,19 @@ spec:
     kind: Deployment
     name: backend
   minReplicas: 1
-  maxReplicas: 3
+  maxReplicas: 4
   metrics:
     - type: Resource
       resource:
         name: cpu
         target:
           type: Utilization
-          averageUtilization: 80
+          averageUtilization: 50
+  behavior:
+    # Por defecto espera 5 minutos antes de bajar; con 30 segundos se ve bajar durante la recuperación del test.
+    scaleDown:
+      stabilizationWindowSeconds: 30
+      policies:
+        - type: Pods
+          value: 1
+          periodSeconds: 15
