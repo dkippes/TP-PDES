@@ -13,12 +13,10 @@ import { rutas } from './rutas'
 type CatalogoRouteProps = { api: PaquetesApi }
 
 export function InicioRoute({ api, session }: Readonly<CatalogoRouteProps & { session: SesionAutenticada | null }>) {
-  const navigate = useNavigate()
   const { openPackage, search, logInToBuy } = useNavigation()
   const comprador = useCompradorContext()
   return <HomePage api={api} onVerDetalle={openPackage} onSearch={search} favoritos={comprador?.favoritos} compra={comprador?.compra}
-    onIniciarSesion={session ? undefined : logInToBuy}
-    invitacion={session ? undefined : { onRegister: () => navigate(rutas.registro), onLogin: () => navigate(rutas.login) }} />
+    onIniciarSesion={session ? undefined : logInToBuy} />
 }
 
 export function ResultadosRoute({ api, session }: Readonly<CatalogoRouteProps & { session: SesionAutenticada | null }>) {
@@ -39,9 +37,9 @@ function parsePaqueteId(value: string | undefined): number | null {
 
 export function PaqueteRoute({ api, session }: Readonly<CatalogoRouteProps & { session: SesionAutenticada | null }>) {
   const paqueteId = parsePaqueteId(useParams().id)
-  const { backToList, logInToBuy } = useNavigation()
+  const { backToList, backLabel, logInToBuy } = useNavigation()
   const comprador = useCompradorContext()
-  return <PaquetePage key={paqueteId} api={api} paqueteId={paqueteId} onBack={backToList} favoritos={comprador?.favoritos} compra={comprador?.compra}
+  return <PaquetePage key={paqueteId} api={api} paqueteId={paqueteId} onBack={backToList} backLabel={backLabel} favoritos={comprador?.favoritos} compra={comprador?.compra}
     onIniciarSesion={session ? undefined : logInToBuy} />
 }
 
