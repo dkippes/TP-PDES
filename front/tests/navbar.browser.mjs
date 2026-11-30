@@ -75,6 +75,25 @@ test('a visitor sees the session buttons and no account menu', async (t) => {
   await expect(page.getByRole('button', { name: 'Cerrar sesión', exact: true })).toHaveCount(0)
 })
 
+test('the visitor home leaves login to the navbar instead of repeating it in a banner', async (t) => {
+  const page = await openHome(t)
+  const main = page.getByRole('main')
+  await expect(main.getByRole('heading', { name: 'Registrate o iniciá sesión' })).toHaveCount(0)
+  await expect(main.getByRole('button', { name: /^(Registrarse|Iniciar sesión)$/ })).toHaveCount(0)
+  await expect(main.getByText('AterrizAR', { exact: true })).toHaveCount(0)
+})
+
+test('every page ends with a footer that names AterrizAR and what it offers', async (t) => {
+  const page = await openHome(t)
+  for (const ruta of ['/', '/login']) {
+    await page.goto(ruta)
+    const footer = page.getByRole('contentinfo')
+    await expect(footer).toContainText('AterrizAR')
+    await expect(footer).toContainText('Paquetes de viaje con vuelo y hotel')
+    await expect(footer).toContainText(`© ${new Date().getFullYear()} AterrizAR`)
+  }
+})
+
 test('the account menu shows who is signed in and keeps logout inside it', async (t) => {
   const page = await openHome(t, { role: 'COMPRADOR' })
   await expect(cuenta(page)).toHaveAttribute('aria-expanded', 'false')

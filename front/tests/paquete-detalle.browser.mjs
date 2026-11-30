@@ -29,7 +29,8 @@ after(async () => {
   await server?.close()
 })
 
-async function openPage(t, { role, favorite = false, disponibilidad = 12, photo = paquete.hotel.foto, detailResponse = { status: 200 }, detailGate, lecturasRetenidas = [], mobile = false } = {}) {
+/** `role` is the session restored from the refresh cookie; `loginRole` is the account a login returns. */
+async function openPage(t, { role, loginRole, favorite = false, disponibilidad = 12, photo = paquete.hotel.foto, detailResponse = { status: 200 }, detailGate, lecturasRetenidas = [], mobile = false } = {}) {
   const context = await browser.newContext({ baseURL, viewport: mobile ? { width: 390, height: 844 } : { width: 1280, height: 900 } })
   const page = await context.newPage()
   page.setDefaultTimeout(8000)
@@ -53,6 +54,9 @@ async function openPage(t, { role, favorite = false, disponibilidad = 12, photo 
     if (path === '/api/auth/refresh') return route.fulfill(role ? {
       json: { accessToken: 'test-token', expiresIn: 900, user: { id: 5, nombre: 'Ana', apellido: 'Pérez', role } },
     } : { status: 401, json: {} })
+    if (path === '/api/auth/login' && loginRole) return route.fulfill({
+      json: { accessToken: 'test-token', tokenType: 'Bearer', expiresIn: 900, user: { id: 5, nombre: 'Ana', apellido: 'Pérez', role: loginRole } },
+    })
     if (path === '/api/paquetes') return route.fulfill({ json: [actual()] })
     if (path === '/api/paquetes/buscar') return route.fulfill({ json: {
       contenido: [actual()], pagina: Number(url.searchParams.get('pagina') ?? 0), tamanio: 12, totalElementos: 24, totalPaginas: 2,
@@ -89,6 +93,12 @@ async function openPage(t, { role, favorite = false, disponibilidad = 12, photo 
   return { page, requests, compras, stock }
 }
 
+async function login(page) {
+  await page.getByLabel('Correo electrónico').fill('ana@example.com')
+  await page.getByLabel('Contraseña').fill('password123')
+  await page.getByRole('button', { name: 'Ingresar', exact: true }).click()
+}
+
 test('a visitor opens the card image, reloads its URL and uses back/forward', async (t) => {
   const { page } = await openPage(t)
   await page.goto('/')
@@ -103,10 +113,44 @@ test('a visitor opens the card image, reloads its URL and uses back/forward', as
   await expect(page.getByRole('button', { name: /Agregar a favoritos/ })).toHaveCount(0)
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Viaje a Bariloche' })).toBeVisible()
-  await page.getByRole('button', { name: 'Volver al listado' }).click()
+  await page.getByRole('button', { name: 'Volver al inicio' }).click()
   await expect(page.getByRole('heading', { name: 'Todos los paquetes' })).toBeVisible()
   await page.goForward()
   await expect(page.getByRole('heading', { name: 'Viaje a Bariloche' })).toBeVisible()
+})
+
+test('cards and detail show the price per person and the trip dates with their year', async (t) => {
+  const { page } = await openPage(t)
+  await page.goto('/')
+  const card = page.getByRole('article')
+  await expect(card.getByText('1 – 10 dic 2027', { exact: true })).toBeVisible()
+  await expect(card.getByText('por persona', { exact: true })).toBeVisible()
+  // Only the price says "por"; the agency below it goes by its name alone.
+  await expect(card.getByText('Viajes del Sur', { exact: true })).toBeVisible()
+  await expect(card.getByText('por Viajes del Sur')).toHaveCount(0)
+  // The agency closes the card on its own line, below the price block.
+  const precio = await card.getByText('por persona', { exact: true }).boundingBox()
+  const agencia = await card.getByText('Viajes del Sur', { exact: true }).boundingBox()
+  assert.ok(agencia.y >= precio.y + precio.height, 'the agency sits below the price')
+  await page.getByRole('link', { name: 'Ver detalle del viaje a Bariloche' }).click()
+  await expect(page.getByText('Precio por persona', { exact: true })).toBeVisible()
+})
+
+test('a destination typed by hand stays in the Destino field of the results, and clearing it drops that search', async (t) => {
+  const { page, requests } = await openPage(t)
+  await page.goto('/')
+  const destino = page.getByRole('combobox', { name: 'Destino' })
+  await destino.fill('Patagonia')
+  await page.getByRole('button', { name: 'Buscar', exact: true }).click()
+  await expect(page).toHaveURL(`${baseURL}/resultados`)
+  await expect(destino).toHaveValue('Patagonia')
+  // The filters show the same free-text search under the name the active filter chip uses.
+  await expect(page.getByRole('complementary', { name: 'Filtros' }).getByLabel('Búsqueda', { exact: true })).toHaveValue('Patagonia')
+  await expect.poll(() => requests.findLast((request) => request.path === '/api/paquetes/buscar')?.params.q).toBe('Patagonia')
+  await destino.fill('')
+  await page.getByRole('button', { name: 'Buscar', exact: true }).click()
+  await expect(page.getByRole('list', { name: 'Filtros activos' })).toHaveCount(0)
+  await expect.poll(() => requests.findLast((request) => request.path === '/api/paquetes/buscar')?.params.q).toBeUndefined()
 })
 
 test('catalog cards show the hotel photo and fall back to the illustration when it is missing or broken', async (t) => {
@@ -126,7 +170,7 @@ test('a direct shared URL loads only the detail, supports mobile and falls back 
   await expect(page.getByRole('img', { name: /foto del hotel no disponible/ })).toBeVisible()
   assert.equal(requests.some(({ path }) => path === '/api/paquetes'), false)
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false)
-  await page.getByRole('button', { name: 'Volver al listado' }).click()
+  await page.getByRole('button', { name: 'Volver al inicio' }).click()
   await expect(page).toHaveURL(`${baseURL}/`)
   await expect(page.getByRole('heading', { name: 'Todos los paquetes' })).toBeVisible()
 })
@@ -145,7 +189,7 @@ test('results retain destination, ordering, agency, price and pagination after v
   await expect(page.getByText('Página 2 de 2')).toBeVisible()
   const expected = requests.filter(({ path }) => path === '/api/paquetes/buscar').at(-1).params
   await page.getByRole('link', { name: 'Ver detalle del viaje a Bariloche' }).click()
-  await page.getByRole('button', { name: 'Volver al listado' }).click()
+  await page.getByRole('button', { name: 'Volver a los resultados' }).click()
   await expect(page.getByText('Página 2 de 2')).toBeVisible()
   await expect(filtros.getByLabel('Agencia')).toHaveValue('2')
   await expect(page.getByLabel('Precio mínimo')).toHaveValue('100')
@@ -174,12 +218,12 @@ test('buyers reuse favorites and purchases across home, detail and favorites wit
   await page.getByRole('button', { name: 'Seguir explorando' }).click()
   await expect(page.getByText('Comprado 1 vez', { exact: true })).toBeVisible()
   assert.equal(compras.length, 1)
-  await page.getByRole('button', { name: 'Volver al listado' }).click()
+  await page.getByRole('button', { name: 'Volver a mis favoritos' }).click()
   await expect(page.getByRole('heading', { name: 'Mis favoritos', exact: true })).toBeVisible()
   await page.getByRole('link', { name: 'Ver detalle del viaje a Bariloche' }).click()
   await page.getByRole('button', { name: 'Quitar de favoritos: Bariloche' }).click()
   await expect(page.getByRole('button', { name: 'Agregar a favoritos: Bariloche' })).toHaveAttribute('aria-pressed', 'false')
-  await page.getByRole('button', { name: 'Volver al listado' }).click()
+  await page.getByRole('button', { name: 'Volver a mis favoritos' }).click()
   await expect(page.getByText('Todavía no guardaste paquetes favoritos.')).toBeVisible()
 })
 
@@ -209,8 +253,70 @@ test('agents and administrators can read a shared URL without buyer actions', as
     await expect(page.getByRole('heading', { name: 'Viaje a Bariloche' })).toBeVisible()
     await expect(page.getByRole('button', { name: /^Cuenta de/ })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Comprar', exact: true })).toHaveCount(0)
+    await expect(page.getByRole('link', { name: 'Iniciá sesión para comprar' })).toHaveCount(0)
     await expect(page.getByRole('button', { name: /favoritos/ })).toHaveCount(0)
+    await page.goto('/')
+    await expect(page.getByRole('link', { name: 'Ver detalle del viaje a Bariloche' })).toBeVisible()
+    await expect(page.getByRole('link', { name: /^Iniciá sesión para comprar/ })).toHaveCount(0)
   }
+})
+
+test('a visitor is invited to log in from the detail and comes back to buy it', async (t) => {
+  const { page } = await openPage(t, { loginRole: 'COMPRADOR' })
+  await page.goto('/paquetes/1')
+  await expect(page.getByRole('button', { name: 'Comprar', exact: true })).toHaveCount(0)
+  await page.getByRole('link', { name: 'Iniciá sesión para comprar' }).click()
+  await expect(page).toHaveURL(`${baseURL}/login`)
+  await login(page)
+  await expect(page).toHaveURL(`${baseURL}/paquetes/1`)
+  await expect(page.getByRole('button', { name: 'Comprar', exact: true })).toBeEnabled()
+  await expect(page.getByRole('link', { name: 'Iniciá sesión para comprar' })).toHaveCount(0)
+})
+
+test('a visitor is invited to log in from a card and lands on that package detail to buy it', async (t) => {
+  const { page } = await openPage(t, { loginRole: 'COMPRADOR' })
+  await page.goto('/')
+  await expect(page.getByRole('button', { name: 'Comprar viaje a Bariloche' })).toHaveCount(0)
+  await page.getByRole('link', { name: 'Iniciá sesión para comprar el viaje a Bariloche' }).click()
+  await expect(page).toHaveURL(`${baseURL}/login`)
+  await login(page)
+  await expect(page).toHaveURL(`${baseURL}/paquetes/1`)
+  await expect(page.getByRole('button', { name: 'Comprar', exact: true })).toBeEnabled()
+})
+
+test('search results invite the visitor to log in from each card', async (t) => {
+  const { page } = await openPage(t)
+  await page.goto('/resultados')
+  await page.getByRole('link', { name: 'Iniciá sesión para comprar el viaje a Bariloche' }).click()
+  await expect(page).toHaveURL(`${baseURL}/login`)
+})
+
+test('buyers see the buy button in the cards instead of the invitation to log in', async (t) => {
+  const { page } = await openPage(t, { role: 'COMPRADOR' })
+  await page.goto('/')
+  await expect(page.getByRole('button', { name: 'Comprar viaje a Bariloche' })).toBeEnabled()
+  await expect(page.getByRole('link', { name: /^Iniciá sesión para comprar/ })).toHaveCount(0)
+})
+
+test('a visitor sees the invitation in a sold out card disabled', async (t) => {
+  const { page } = await openPage(t, { disponibilidad: 0 })
+  await page.goto('/')
+  const invitacion = page.getByRole('link', { name: 'Iniciá sesión para comprar el viaje a Bariloche' })
+  await expect(invitacion).toBeDisabled()
+  await expect(invitacion).toHaveAccessibleDescription('Agotado')
+  await invitacion.click({ force: true })
+  await expect(page).toHaveURL(`${baseURL}/`)
+})
+
+test('a visitor sees the invitation to log in disabled when the package is sold out', async (t) => {
+  const { page } = await openPage(t, { disponibilidad: 0 })
+  await page.goto('/paquetes/1')
+  const invitacion = page.getByRole('link', { name: 'Iniciá sesión para comprar' })
+  await expect(invitacion).toBeDisabled()
+  await expect(invitacion).toHaveAccessibleDescription('Agotado')
+  await expect(invitacion).not.toHaveAttribute('href')
+  await invitacion.click({ force: true })
+  await expect(page).toHaveURL(`${baseURL}/paquetes/1`)
 })
 
 test('the detail announces loading while its request is pending', async (t) => {
@@ -313,7 +419,7 @@ test('leaving the detail drops the post-purchase value so the next view shows wh
   await page.getByRole('button', { name: 'Seguir explorando' }).click()
   await expect(page.getByText('2 lugares disponibles', { exact: true })).toBeVisible()
   stock.value = 1 // someone else bought meanwhile
-  await page.getByRole('button', { name: 'Volver al listado' }).click()
+  await page.getByRole('button', { name: 'Volver al inicio' }).click()
   await expect(page.getByText('1 lugar disponible', { exact: true })).toBeVisible()
 })
 

@@ -21,6 +21,6 @@ export function Tooltip({ texto, children }: Readonly<TooltipProps>) {
     onKeyDown={(event) => { if (event.key === 'Escape') { setHover(false); setFocus(false) } }}>
     {children({ 'aria-describedby': id })}
     <span id={id} role="tooltip" style={style} hidden={!visible}
-      className="z-30 whitespace-normal break-words rounded-lg bg-slate-900 px-3 py-2 text-xs font-normal leading-5 text-white shadow-lg">{texto}</span>
+      className="z-30 whitespace-normal break-words rounded-lg bg-slate-900 px-3 py-2 text-xs font-normal normal-case leading-5 tracking-normal text-white shadow-lg">{texto}</span>
   </span>
 }
