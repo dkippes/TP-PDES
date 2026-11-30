@@ -5,7 +5,7 @@ import { chromium, expect } from '@playwright/test'
 import { createServer } from 'vite'
 
 const baseURL = 'http://127.0.0.1:15177'
-const hotel = { id: 3, nombre: 'Hotel del Lago', pais: 'Argentina' }
+const hotel = { id: 3, nombre: 'Hotel del Lago', pais: 'Argentina', foto: '' }
 const agente = { id: 5, nombre: 'Ana', apellido: 'Pérez', correo: 'ana@example.com', direccion: 'Quilmes', role: 'AGENTE' }
 const paquete = {
   id: 1, origen: 'Buenos Aires', destino: 'Bariloche', precio: 1500, disponibilidad: 12, vueloIdaId: 10, vueloVueltaId: 11,
@@ -160,6 +160,13 @@ test('an agent manages its packages from Mi agencia', async (t) => {
   await expect(page.getByRole('status')).toHaveText('Paquete creado.')
   await expect(page.getByRole('row', { name: /Rosario → Salta/ })).toBeVisible()
   await expect(page.getByRole('row', { name: /Rosario → Salta/ }).getByRole('button', { name: 'Editar paquete a Salta' })).toBeEnabled()
+  // Flights read by date, time and airline; one missing from the loaded list falls back to its number.
+  const vuelosSalta = page.getByRole('row', { name: /Rosario → Salta/ }).getByRole('cell').nth(3)
+  await expect(vuelosSalta).toContainText('Ida 10 nov · 08:30 · Aerolíneas')
+  await expect(vuelosSalta).toContainText('Vuelta 20 nov · 08:30 · Aerolíneas')
+  const vuelosBariloche = page.getByRole('row', { name: /Buenos Aires → Bariloche/ }).getByRole('cell').nth(3)
+  await expect(vuelosBariloche).toContainText('Ida vuelo #10')
+  await expect(vuelosBariloche).toContainText('Vuelta vuelo #11')
 })
 
 test('the actions header explains with a tooltip why packages with purchases cannot be edited or deleted', async (t) => {
@@ -177,6 +184,8 @@ test('the actions header explains with a tooltip why packages with purchases can
   await expect(page.getByRole('tooltip')).toHaveCount(0)
   await info.hover()
   await expect(page.getByRole('tooltip')).toContainText(regla)
+  // The header is uppercase; the tooltip reads as a normal sentence.
+  await expect(page.getByRole('tooltip')).toHaveCSS('text-transform', 'none')
   // The whole message fits in its box and on screen, wherever the header sits.
   const entra = async () => {
     const caja = await page.getByRole('tooltip').boundingBox()
