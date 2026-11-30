@@ -40,7 +40,7 @@ export function UsuariosTable({ usuarios, currentUserId, nombreAgencia, onView, 
             <td className="px-3 py-4 text-slate-600">{nombreAgencia(usuario.agenciaId)}</td>
             <td className="px-3 py-4">
               <div className="flex justify-end gap-3 whitespace-nowrap">
-                <button type="button" className="font-medium text-slate-600 hover:underline"
+                <button type="button" className="font-medium text-sky-700 hover:underline"
                   aria-label={`Ver detalle de ${nombre}`} onClick={() => onView(usuario)}>Ver</button>
                 <button type="button" className="font-medium text-sky-700 hover:underline"
                   aria-label={`Editar usuario ${nombre}`} onClick={() => onEdit(usuario)}>Editar</button>

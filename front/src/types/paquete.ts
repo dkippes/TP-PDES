@@ -1,4 +1,4 @@
-// Fields consumed from GET /api/paquetes; the API also returns flight IDs, hotel photo and agency email.
+// Fields consumed from GET /api/paquetes; the API also returns flight IDs and agency email.
 export type PaqueteResponseDTO = {
   id: number
   origen: string
@@ -6,15 +6,13 @@ export type PaqueteResponseDTO = {
   precio: number
   fechaInicial: string
   fechaFinal: string
-  hotel: { nombre: string; pais: string }
+  hotel: { nombre: string; pais: string; foto: string }
   agencia: { id: number; nombre: string }
   /** Seats left (the lower of both flights); null when flying-service did not answer, so it is unknown. */
   disponibilidad: number | null
 }
 
-export type PaqueteDetalleDTO = PaqueteResponseDTO & {
-  hotel: PaqueteResponseDTO['hotel'] & { foto: string }
-}
+export type PaqueteDetalleDTO = PaqueteResponseDTO
 
 export const ordenesPaquete = ['FECHA_ASC', 'FECHA_DESC', 'PRECIO_ASC', 'PRECIO_DESC', 'DESTINO_ASC'] as const
 export type OrdenPaquete = (typeof ordenesPaquete)[number]

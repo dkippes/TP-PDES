@@ -126,3 +126,10 @@ test('picking days starts a range, ends it, and restarts when the day is before 
   assert.deepEqual(calendario.elegirDia('2027-11-10', '', '2027-11-05'), { desde: '2027-11-05', hasta: '' })
   assert.deepEqual(calendario.elegirDia('2027-11-10', '2027-11-20', '2027-11-25'), { desde: '2027-11-25', hasta: '' })
 })
+
+test('a flight in the packages table reads by date, time and airline, or by its number when it is not loaded', () => {
+  const vuelo = { id: 20, origen: 'Rosario', destino: 'Salta', fecha: '2027-11-10', hora: '08:30:00', aerolinea: 'Aerolíneas', disponibilidad: 8 }
+  assert.equal(vuelos.textoVuelo(vuelo, 20), '10 nov · 08:30 · Aerolíneas')
+  assert.equal(vuelos.textoVuelo({ ...vuelo, hora: null }, 20), '10 nov · Aerolíneas')
+  assert.equal(vuelos.textoVuelo(undefined, 10), 'vuelo #10')
+})
