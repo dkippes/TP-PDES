@@ -3,14 +3,15 @@ import type { ValoracionPublicaDTO, ValoracionRequestDTO } from '../../types/val
 import { ValoracionForm } from './ValoracionForm'
 
 type Props = {
-  compraId: number
+  destino: string
   valoracion?: ValoracionPublicaDTO
   disabled: boolean
   onGuardar: (datos: ValoracionRequestDTO) => Promise<void>
   onEliminar: () => Promise<void>
 }
 
-export function ValoracionCompra({ compraId, valoracion, disabled, onGuardar, onEliminar }: Readonly<Props>) {
+/** Valoracion propia de un paquete comprado: una sola aunque se haya comprado varias veces. */
+export function ValoracionViaje({ destino, valoracion, disabled, onGuardar, onEliminar }: Readonly<Props>) {
   const [editando, setEditando] = useState(false)
   const [aviso, setAviso] = useState('')
   return <div className="mt-3 space-y-2">
@@ -20,11 +21,11 @@ export function ValoracionCompra({ compraId, valoracion, disabled, onGuardar, on
     </div>}
     <button type="button" disabled={disabled} onClick={() => { setAviso(''); setEditando(true) }}
       className="font-semibold text-sky-700 hover:text-sky-900 disabled:opacity-50">
-      {valoracion ? 'Editar valoración' : 'Valorar compra'}
+      {valoracion ? 'Editar valoración' : 'Valorar viaje'}
     </button>
     <p role="status" className="text-sm text-emerald-700">{aviso}</p>
-    {editando && <ValoracionForm compraId={compraId} valoracion={valoracion} onClose={() => setEditando(false)}
+    {editando && <ValoracionForm destino={destino} valoracion={valoracion} onClose={() => setEditando(false)}
       onGuardar={async (datos) => { await onGuardar(datos); setAviso('Valoración guardada.') }}
-      onEliminar={async () => { await onEliminar(); setAviso('Valoración eliminada. Tu compra se conserva.') }} />}
+      onEliminar={async () => { await onEliminar(); setAviso('Valoración eliminada. Tus compras se conservan.') }} />}
   </div>
 }

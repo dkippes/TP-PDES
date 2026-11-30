@@ -161,8 +161,11 @@ test('buyers reuse favorites and purchases across home, detail and favorites wit
   await page.getByRole('button', { name: 'Comprar', exact: true }).click()
   await page.getByRole('button', { name: 'Confirmar compra', exact: true }).click()
   await expect(page.getByRole('heading', { name: '¡Compra confirmada!' })).toBeVisible()
+  await expect(page.getByText('Si querés, podés valorar este viaje desde su página o desde Mis compras.')).toBeVisible()
   await page.getByRole('button', { name: 'Seguir explorando' }).click()
   await expect(page.getByText('Comprado 1 vez', { exact: true })).toBeVisible()
+  // Right after buying, the package page already offers to rate it.
+  await expect(page.getByRole('button', { name: 'Valorar viaje' })).toBeVisible()
   assert.equal(compras.length, 1)
   await page.getByRole('button', { name: 'Volver al listado' }).click()
   await expect(page.getByRole('heading', { name: 'Mis favoritos', exact: true })).toBeVisible()

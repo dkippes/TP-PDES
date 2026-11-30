@@ -28,8 +28,8 @@ data class ValoracionesPaqueteDTO(
     val valoraciones: List<ValoracionPublicaDTO>,
 )
 
-data class ValoracionPropiaDTO(val compraId: Long, val valoracion: ValoracionPublicaDTO)
+data class ValoracionPropiaDTO(val paqueteId: Long, val valoracion: ValoracionPublicaDTO)
 
 fun Valoracion.toDTO() = ValoracionPublicaDTO(requireNotNull(id), puntaje, comentario, fecha)
 
-fun Valoracion.toPropiaDTO() = ValoracionPropiaDTO(requireNotNull(compra?.id), toDTO())
+fun Valoracion.toPropiaDTO() = ValoracionPropiaDTO(requireNotNull(paquete.id), toDTO())

@@ -8,6 +8,6 @@ import org.springframework.http.HttpMethod
 @Configuration(proxyBeanMethods = false)
 class ValoracionEndpointRules {
     @Bean fun valoracionListRule() = EndpointRoleRule(HttpMethod.GET, "/api/valoraciones/mias", setOf(Roles.COMPRADOR))
-    @Bean fun valoracionSaveRule() = EndpointRoleRule(HttpMethod.PUT, "/api/compras/{compraId}/valoracion", setOf(Roles.COMPRADOR))
-    @Bean fun valoracionDeleteRule() = EndpointRoleRule(HttpMethod.DELETE, "/api/compras/{compraId}/valoracion", setOf(Roles.COMPRADOR))
+    @Bean fun valoracionSaveRule() = EndpointRoleRule(HttpMethod.PUT, "/api/paquetes/{paqueteId}/valoracion", setOf(Roles.COMPRADOR))
+    @Bean fun valoracionDeleteRule() = EndpointRoleRule(HttpMethod.DELETE, "/api/paquetes/{paqueteId}/valoracion", setOf(Roles.COMPRADOR))
 }
