@@ -1,5 +1,6 @@
 global:
-  scrape_interval: 15s
+  # Cada 5 s para que la demo de escalado se vea casi en vivo en Grafana.
+  scrape_interval: 5s
 
 scrape_configs:
   - job_name: aterrizar

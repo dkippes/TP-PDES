@@ -94,13 +94,15 @@ Then('veo el error {string}', async ({ page }, message: string) => {
   await expect(page.getByRole('alert')).toHaveText(message)
 })
 
-Then('veo la Home autenticada con el saludo {string}', async ({ page }, greeting: string) => {
-  await expect(page.getByText(greeting, { exact: true })).toBeVisible()
+Then('veo la Home autenticada con la cuenta de {string}', async ({ page }, nombre: string) => {
   await expect(page.getByRole('heading', { name: 'Todos los paquetes' })).toBeVisible()
+  const cuenta = page.getByRole('button', { name: `Cuenta de ${nombre}`, exact: true })
+  await cuenta.click()
   await expect(page.getByRole('button', { name: 'Cerrar sesión', exact: true })).toBeVisible()
 })
 
 Then('no veo la opción de cerrar sesión', async ({ page }) => {
+  await expect(page.getByRole('button', { name: /^Cuenta de/ })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Cerrar sesión', exact: true })).toHaveCount(0)
 })
 

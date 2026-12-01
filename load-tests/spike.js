@@ -8,11 +8,11 @@ const VUS_PICO = 150;
 
 export const options = {
   stages: [
-    { duration: '30s', target: VUS_BASE },
+    { duration: '15s', target: VUS_BASE },
     { duration: '10s', target: VUS_PICO },
-    { duration: '1m', target: VUS_PICO },
+    { duration: '45s', target: VUS_PICO },
     { duration: '10s', target: VUS_BASE },
-    { duration: '1m', target: VUS_BASE },
+    { duration: '30s', target: VUS_BASE },
   ],
   thresholds: THRESHOLDS_LAXOS,
 };

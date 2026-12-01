@@ -26,7 +26,9 @@ const conocido = (texto: string, lista: string[]) => lista.find((item) => normal
 export function PaquetesSearchBar({ sugerencias, initial = {}, onSearch, compact = false }: Readonly<PaquetesSearchBarProps>) {
   const id = useId()
   const [origen, setOrigen] = useState(initial.origen ?? '')
-  const [destino, setDestino] = useState(initial.destino ?? '')
+  // Without a listed destination, the field shows the free-text search, so what was typed stays where it was typed.
+  const qEnDestino = !initial.destino && !!initial.q
+  const [destino, setDestino] = useState(initial.destino ?? initial.q ?? '')
   const [fechaDesde, setFechaDesde] = useState(initial.fechaDesde ?? '')
   const [fechaHasta, setFechaHasta] = useState(initial.fechaHasta ?? '')
   const [error, setError] = useState('')
@@ -46,7 +48,7 @@ export function PaquetesSearchBar({ sugerencias, initial = {}, onSearch, compact
     setError('')
     onSearch({
       ...initial, pagina: undefined,
-      q: q ?? initial.q, destino: destinoConocido, origen: origenConocido ?? (textoOrigen || undefined),
+      q: q ?? (qEnDestino ? undefined : initial.q), destino: destinoConocido, origen: origenConocido ?? (textoOrigen || undefined),
       fechaDesde: fechaDesde || undefined, fechaHasta: fechaHasta || undefined,
     })
   }

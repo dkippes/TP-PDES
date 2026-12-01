@@ -32,3 +32,4 @@ export const { createAgenciaApi } = await import(await moduleUrl('api/agencia.ts
 export const { resumirClientes } = await import(await moduleUrl('components/agencia/clientes.ts'))
 export const vuelos = await import(await moduleUrl('components/agencia/vuelos.ts', { '../paquetes/format': await moduleUrl('components/paquetes/format.ts') }))
 export const calendario = await import(await moduleUrl('components/forms/calendario.ts'))
+export const format = await import(await moduleUrl('components/paquetes/format.ts'))

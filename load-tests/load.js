@@ -7,9 +7,9 @@ const VUS_ESPERADOS = 20;
 
 export const options = {
   stages: [
+    { duration: '30s', target: VUS_ESPERADOS },
     { duration: '1m', target: VUS_ESPERADOS },
-    { duration: '3m', target: VUS_ESPERADOS },
-    { duration: '30s', target: 0 },
+    { duration: '15s', target: 0 },
   ],
   thresholds: THRESHOLDS,
 };
