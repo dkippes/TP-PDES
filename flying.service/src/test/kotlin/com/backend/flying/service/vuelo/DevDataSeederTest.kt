@@ -30,12 +30,22 @@ class DevDataSeederTest {
 
         val after = LocalDate.now()
         val vuelos = vueloRepository.findAll()
-        assertEquals(128, vuelos.size)
-        assertEquals(12, vuelos.map { it.origen to it.destino }.distinct().size)
+        assertEquals(184, vuelos.size)
+        assertEquals(18, vuelos.map { it.origen to it.destino }.distinct().size)
         assertTrue(vuelos.all { it.fecha > before && it.fecha <= after.plusDays(30) })
         assertTrue(vuelos.all { it.capacidad > 0 && it.disponibilidad in 0..it.capacidad })
         assertTrue(vuelos.all { it.aerolinea.isNotBlank() && it.origen != it.destino })
         assertEquals(15, vuelos.count { it.origen == "Buenos Aires" && it.destino == "Bariloche" })
+    }
+
+    @Test
+    fun `every destination reached from Buenos Aires has a return flight to build packages`() {
+        DevDataSeeder(vueloRepository).run()
+
+        val rutas = vueloRepository.findAll().map { it.origen to it.destino }.toSet()
+        val destinos = rutas.filter { it.first == "Buenos Aires" }.map { it.second }
+        assertEquals(9, destinos.size)
+        assertTrue(destinos.all { (it to "Buenos Aires") in rutas }) { "Destinos sin vuelta: ${destinos.filter { (it to "Buenos Aires") !in rutas }}" }
     }
 
     @Test
