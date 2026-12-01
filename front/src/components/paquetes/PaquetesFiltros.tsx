@@ -31,7 +31,7 @@ export function PaquetesFiltros({ filtros, agencias, onChange }: Readonly<Paquet
   return <aside aria-label="Filtros" className="h-fit rounded-2xl border border-slate-200 bg-white p-5">
     <form onSubmit={handleSubmit} className="space-y-4">
       <h2 className="text-lg font-bold text-slate-900">Filtros</h2>
-      <label className="block text-sm font-medium text-slate-700"><span>Palabra clave</span>
+      <label className="block text-sm font-medium text-slate-700"><span>Búsqueda</span>
         <input type="search" className={inputClass} placeholder="Hotel, país, agencia..." value={q} onChange={(event) => setQ(event.target.value)} />
       </label>
       <label className="block text-sm font-medium text-slate-700"><span>Agencia</span>

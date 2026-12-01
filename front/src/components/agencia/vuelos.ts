@@ -1,6 +1,6 @@
 import type { VueloDTO } from '../../types/agencia'
 import type { SelectOption } from '../forms/Select'
-import { formatFechaCompleta } from '../paquetes/format'
+import { formatFecha, formatFechaCompleta } from '../paquetes/format'
 
 export type RangoFechas = { desde: string; hasta: string }
 
@@ -28,4 +28,10 @@ export function opcionVuelo(vuelo: VueloDTO): SelectOption {
     detalle: [formatFechaCompleta(vuelo.fecha), hora, vuelo.aerolinea].filter(Boolean).join(' · '),
     insignia: { texto: `${vuelo.disponibilidad} ${vuelo.disponibilidad === 1 ? 'lugar' : 'lugares'}`, tono: vuelo.disponibilidad <= 3 ? 'poco' : 'ok' },
   }
+}
+
+/** How a package's flight reads in the agency table; one missing from the loaded list keeps at least its number. */
+export function textoVuelo(vuelo: VueloDTO | undefined, id: number): string {
+  if (!vuelo) return `vuelo #${id}`
+  return [formatFecha(vuelo.fecha), vuelo.hora?.slice(0, 5), vuelo.aerolinea].filter(Boolean).join(' · ')
 }

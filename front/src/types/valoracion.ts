@@ -13,4 +13,4 @@ export type ValoracionesPaqueteDTO = {
   valoraciones: ValoracionPublicaDTO[]
 }
 
-export type ValoracionPropiaDTO = { compraId: number; valoracion: ValoracionPublicaDTO }
+export type ValoracionPropiaDTO = { paqueteId: number; valoracion: ValoracionPublicaDTO }

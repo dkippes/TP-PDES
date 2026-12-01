@@ -4,14 +4,14 @@ import type { ValoracionPublicaDTO, ValoracionRequestDTO } from '../../types/val
 import { Modal } from '../Modal'
 
 type Props = {
-  compraId: number
+  destino: string
   valoracion?: ValoracionPublicaDTO
   onGuardar: (datos: ValoracionRequestDTO) => Promise<void>
   onEliminar: () => Promise<void>
   onClose: () => void
 }
 
-export function ValoracionForm({ compraId, valoracion, onGuardar, onEliminar, onClose }: Readonly<Props>) {
+export function ValoracionForm({ destino, valoracion, onGuardar, onEliminar, onClose }: Readonly<Props>) {
   const id = useId()
   const [puntaje, setPuntaje] = useState(valoracion ? String(valoracion.puntaje) : '')
   const [comentario, setComentario] = useState(valoracion?.comentario ?? '')
@@ -24,9 +24,9 @@ export function ValoracionForm({ compraId, valoracion, onGuardar, onEliminar, on
     })
   }
 
-  return <Modal title={`${valoracion ? 'Editar valoración' : 'Valorar compra'} n.º ${compraId}`} busy={busy} onClose={onClose}>
+  return <Modal title={`${valoracion ? 'Editar valoración del viaje' : 'Valorar viaje'} a ${destino}`} busy={busy} onClose={onClose}>
     <form onSubmit={guardar} className="space-y-5">
-      <p className="text-sm text-slate-600">Tu valoración será pública, sin mostrar tu nombre. Es opcional y no modifica tu compra.</p>
+      <p className="text-sm text-slate-600">Tu valoración será pública, sin mostrar tu nombre. Es opcional y no modifica tus compras.</p>
       <div>
         <label htmlFor={`${id}-puntaje`} className="block text-sm font-semibold text-slate-700">Puntaje (0 a 10)</label>
         <input id={`${id}-puntaje`} type="number" min="0" max="10" step="1" required value={puntaje}

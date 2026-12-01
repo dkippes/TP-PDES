@@ -10,11 +10,13 @@ import com.aterrizAR.backend.paquete.PaqueteRepository
 import com.aterrizAR.backend.usuario.UsuarioRepository
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
+import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.http.HttpHeaders
 import org.springframework.http.MediaType
 import org.springframework.jdbc.core.JdbcTemplate
@@ -92,43 +94,62 @@ class ValoracionControllerTest {
     private fun perform(request: MockHttpServletRequestBuilder, actor: Usuario = comprador) =
         mockMvc.perform(request.header(HttpHeaders.AUTHORIZATION, "Bearer ${jwtService.createToken(actor)}"))
 
-    private fun guardar(body: String, compraId: Long = compra.id!!, actor: Usuario = comprador) =
-        perform(put("/api/compras/$compraId/valoracion").contentType(MediaType.APPLICATION_JSON).content(body), actor)
+    private fun guardar(body: String, paqueteId: Long = paquete.id!!, actor: Usuario = comprador) =
+        perform(put("/api/paquetes/$paqueteId/valoracion").contentType(MediaType.APPLICATION_JSON).content(body), actor)
+
+    private fun eliminar(paqueteId: Long = paquete.id!!, actor: Usuario = comprador) =
+        perform(delete("/api/paquetes/$paqueteId/valoracion"), actor)
+
+    private fun unica() = valoracionRepository.findAll().single()
 
     @Test
-    fun `el dueno puede valorar editar y eliminar sin modificar su compra`() {
+    fun `el comprador puede valorar editar y eliminar un paquete comprado sin modificar su compra`() {
         guardar("""{"puntaje":0}""").andExpect(status().isOk)
-            .andExpect(jsonPath("$.compraId").value(compra.id!!))
+            .andExpect(jsonPath("$.paqueteId").value(paquete.id!!))
             .andExpect(jsonPath("$.valoracion.puntaje").value(0))
             .andExpect(jsonPath("$.valoracion.comentario").value(null as Any?))
-        val inicial = valoracionRepository.findByCompra_Id(compra.id!!)!!
+        val inicial = unica()
         guardar("""{"puntaje":10,"comentario":"  Muy bueno  "}""").andExpect(status().isOk)
             .andExpect(jsonPath("$.valoracion.id").value(inicial.id!!))
             .andExpect(jsonPath("$.valoracion.comentario").value("Muy bueno"))
-        assertEquals(inicial.fecha, valoracionRepository.findByCompra_Id(compra.id!!)!!.fecha)
-        assertEquals(1, valoracionRepository.count())
+        assertEquals(inicial.fecha, unica().fecha)
         guardar("""{"puntaje":8,"comentario":"  "}""").andExpect(status().isOk)
             .andExpect(jsonPath("$.valoracion.comentario").value(null as Any?))
-        repeat(2) { perform(delete("/api/compras/${compra.id}/valoracion")).andExpect(status().isNoContent) }
+        repeat(2) { eliminar().andExpect(status().isNoContent) }
         assertEquals(0, valoracionRepository.count())
         assertEquals(1500f, compraRepository.findById(compra.id!!).get().precio)
         guardar("""{"puntaje":5,"comentario":null}""").andExpect(status().isOk)
     }
 
     @Test
-    fun `cada compra permite una valoracion y el promedio cuenta tambien los ceros`() {
-        val segunda = comprar(comprador)
+    fun `varias compras del mismo paquete comparten una sola valoracion`() {
+        comprar(comprador)
+        guardar("""{"puntaje":0}""").andExpect(status().isOk)
+        val inicial = unica()
+        guardar("""{"puntaje":10,"comentario":"Excelente"}""").andExpect(status().isOk)
+            .andExpect(jsonPath("$.valoracion.id").value(inicial.id!!))
+        assertEquals(1, valoracionRepository.count())
+        perform(get("/api/valoraciones/mias")).andExpect(status().isOk)
+            .andExpect(jsonPath("$.length()").value(1))
+            .andExpect(jsonPath("$[0].paqueteId").value(paquete.id!!))
+            .andExpect(jsonPath("$[0].valoracion.puntaje").value(10))
+        mockMvc.perform(get("/api/paquetes/${paquete.id}/valoraciones"))
+            .andExpect(jsonPath("$.total").value(1)).andExpect(jsonPath("$.promedio").value(10.0))
+    }
+
+    @Test
+    fun `el promedio publico cuenta los ceros y refleja ediciones y eliminaciones`() {
+        comprar(otro)
         guardar("""{"puntaje":0}""")
-        guardar("""{"puntaje":10,"comentario":"Excelente"}""", segunda.id!!)
-        jdbc.update("UPDATE valoracion SET fecha = CURRENT_TIMESTAMP - INTERVAL '1' DAY WHERE compra_id = ?", compra.id)
-        perform(get("/api/valoraciones/mias")).andExpect(status().isOk).andExpect(jsonPath("$.length()").value(2))
+        guardar("""{"puntaje":10,"comentario":"Excelente"}""", actor = otro)
+        jdbc.update("UPDATE valoracion SET fecha = CURRENT_TIMESTAMP - INTERVAL '1' DAY WHERE comprador_id = ?", comprador.id)
         mockMvc.perform(get("/api/paquetes/${paquete.id}/valoraciones"))
             .andExpect(status().isOk).andExpect(jsonPath("$.promedio").value(5.0))
             .andExpect(jsonPath("$.total").value(2))
             .andExpect(jsonPath("$.valoraciones[0].puntaje").value(10))
-        guardar("""{"puntaje":6}""", segunda.id!!)
+        guardar("""{"puntaje":6}""", actor = otro)
         mockMvc.perform(get("/api/paquetes/${paquete.id}/valoraciones")).andExpect(jsonPath("$.promedio").value(3.0))
-        perform(delete("/api/compras/${segunda.id}/valoracion"))
+        eliminar(actor = otro)
         mockMvc.perform(get("/api/paquetes/${paquete.id}/valoraciones")).andExpect(jsonPath("$.promedio").value(0.0))
     }
 
@@ -146,20 +167,20 @@ class ValoracionControllerTest {
     }
 
     @Test
-    fun `un comprador sin esa compra no puede crear editar ni eliminar su valoracion`() {
-        guardar("""{"puntaje":7}""", actor = otro).andExpect(status().isNotFound)
+    fun `solo quien compro el paquete puede valorarlo y nadie borra la valoracion ajena`() {
+        guardar("""{"puntaje":7}""", actor = otro).andExpect(status().isForbidden)
+        assertEquals(0, valoracionRepository.count())
         guardar("""{"puntaje":9}""").andExpect(status().isOk)
-        guardar("""{"puntaje":0}""", actor = otro).andExpect(status().isNotFound)
-        perform(delete("/api/compras/${compra.id}/valoracion"), otro).andExpect(status().isNotFound)
-        assertEquals(9, valoracionRepository.findByCompra_Id(compra.id!!)!!.puntaje)
+        eliminar(actor = otro).andExpect(status().isNoContent)
+        assertEquals(9, unica().puntaje)
     }
 
     @Test
     fun `visitantes administradores y agentes no pueden gestionar valoraciones`() {
         val requests = listOf(
             { get("/api/valoraciones/mias") },
-            { put("/api/compras/${compra.id}/valoracion").contentType(MediaType.APPLICATION_JSON).content("""{"puntaje":8}""") },
-            { delete("/api/compras/${compra.id}/valoracion") },
+            { put("/api/paquetes/${paquete.id}/valoracion").contentType(MediaType.APPLICATION_JSON).content("""{"puntaje":8}""") },
+            { delete("/api/paquetes/${paquete.id}/valoracion") },
         )
         requests.forEach { request ->
             mockMvc.perform(request()).andExpect(status().isUnauthorized)
@@ -173,7 +194,7 @@ class ValoracionControllerTest {
         listOf("{}", """{"puntaje":null}""", """{"puntaje":-1}""", """{"puntaje":11}""",
             """{"puntaje":8,"comentario":"${"a".repeat(256)}"}""", """{"puntaje":1.5}"""
         ).forEach { guardar(it).andExpect(status().isBadRequest) }
-        assertEquals(8, valoracionRepository.findByCompra_Id(compra.id!!)!!.puntaje)
+        assertEquals(8, unica().puntaje)
         assertEquals(1, compraRepository.count())
         guardar("""{"puntaje":8,"comentario":"${"a".repeat(255)}"}""").andExpect(status().isOk)
     }
@@ -186,26 +207,37 @@ class ValoracionControllerTest {
         mockMvc.perform(get("/api/paquetes/0/valoraciones")).andExpect(status().isBadRequest)
         guardar("""{"puntaje":8}""", 0).andExpect(status().isBadRequest)
         guardar("""{"puntaje":8}""", 999999).andExpect(status().isNotFound)
-        perform(delete("/api/compras/-1/valoracion")).andExpect(status().isBadRequest)
+        eliminar(-1).andExpect(status().isBadRequest)
+        eliminar(999999).andExpect(status().isNotFound)
     }
 
     @Test
     fun `el rol persistido se verifica aunque el token siga vigente`() {
         // El token declara COMPRADOR, pero la cuenta guardada sigue teniendo perfil ADMINISTRADOR.
         val token = jwtService.createToken(admin.apply { perfil = Comprador() })
-        mockMvc.perform(put("/api/compras/${compra.id}/valoracion").header(HttpHeaders.AUTHORIZATION, "Bearer $token")
+        mockMvc.perform(put("/api/paquetes/${paquete.id}/valoracion").header(HttpHeaders.AUTHORIZATION, "Bearer $token")
             .contentType(MediaType.APPLICATION_JSON).content("""{"puntaje":8}""")).andExpect(status().isForbidden)
     }
 
     @Test
-    fun `reintentos concurrentes no crean mas de una valoracion por compra`() {
+    fun `la base rechaza una segunda valoracion del mismo comprador para el mismo paquete`() {
+        val perfil = comprador.perfil as Comprador
+        valoracionRepository.saveAndFlush(Valoracion(puntaje = 5, comentario = null, paquete = paquete, comprador = perfil))
+        assertThrows(DataIntegrityViolationException::class.java) {
+            valoracionRepository.saveAndFlush(Valoracion(puntaje = 7, comentario = null, paquete = paquete, comprador = perfil))
+        }
+    }
+
+    @Test
+    fun `reintentos concurrentes no crean mas de una valoracion por paquete`() {
+        comprar(comprador)
         val token = jwtService.createToken(comprador)
         val start = CountDownLatch(1)
         val pool = Executors.newFixedThreadPool(2)
         try {
             val resultados = (1..2).map { pool.submit<Int> {
                 start.await(5, TimeUnit.SECONDS)
-                mockMvc.perform(put("/api/compras/${compra.id}/valoracion")
+                mockMvc.perform(put("/api/paquetes/${paquete.id}/valoracion")
                     .header(HttpHeaders.AUTHORIZATION, "Bearer $token").contentType(MediaType.APPLICATION_JSON)
                     .content("""{"puntaje":8}""")).andReturn().response.status
             } }

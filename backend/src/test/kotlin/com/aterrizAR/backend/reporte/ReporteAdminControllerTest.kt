@@ -103,10 +103,11 @@ class ReporteAdminControllerTest {
         destinos.indices.forEach { i ->
             val paquete = paquete(destinos[i], agencias[i], hotel)
             val compras = List(cantidades[i]) { comprar(compradores[i], paquete) }
-            valorar(paquete, compradores[i], puntajes[i], compras.first())
+            valorar(paquete, compradores[i], puntajes[i])
+            // Cada comprador valora un paquete una sola vez: el promedio de Bariloche junta a varios compradores.
             if (i == 1) {
-                valorar(paquete, compradores[i], 10, compras[1])
-                valorar(paquete, compradores[i], 9, compras[2])
+                valorar(paquete, compradores[2], 10)
+                valorar(paquete, compradores[3], 9)
             }
         }
 
@@ -178,8 +179,8 @@ class ReporteAdminControllerTest {
         paquete = paquete, agencia = agencia, comprador = usuario.perfil as Comprador,
     ))
 
-    private fun valorar(paquete: Paquete, usuario: Usuario, puntaje: Int, compra: Compra? = null) =
+    private fun valorar(paquete: Paquete, usuario: Usuario, puntaje: Int) =
         valoracionRepository.save(Valoracion(
-            puntaje = puntaje, comentario = null, paquete = paquete, comprador = usuario.perfil as Comprador, compra = compra,
+            puntaje = puntaje, comentario = null, paquete = paquete, comprador = usuario.perfil as Comprador,
         ))
 }

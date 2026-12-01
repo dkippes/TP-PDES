@@ -1,8 +1,7 @@
 import { agruparCompras } from '../components/compras/agruparCompras'
 import { CompraGrupoCard } from '../components/compras/CompraGrupoCard'
 import type { CompraResponseDTO } from '../types/compra'
-import type { ValoracionesApi } from '../api/valoraciones'
-import { useValoraciones } from '../hooks/useValoraciones'
+import type { ValoracionesControls } from '../hooks/useValoraciones'
 
 type ComprasPageProps = {
   compras: CompraResponseDTO[]
@@ -10,11 +9,10 @@ type ComprasPageProps = {
   error: string
   onRetry: () => void
   onHome: () => void
-  valoracionesApi: ValoracionesApi
+  valoraciones: ValoracionesControls
 }
 
-export function ComprasPage({ compras, loading, error, onRetry, onHome, valoracionesApi }: ComprasPageProps) {
-  const valoraciones = useValoraciones(valoracionesApi)
+export function ComprasPage({ compras, loading, error, onRetry, onHome, valoraciones }: ComprasPageProps) {
   return <section className="space-y-8">
     <div>
       <h1 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">Mis compras</h1>

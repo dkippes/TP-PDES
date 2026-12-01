@@ -13,19 +13,19 @@ import { rutas } from './rutas'
 type CatalogoRouteProps = { api: PaquetesApi }
 
 export function InicioRoute({ api, session }: Readonly<CatalogoRouteProps & { session: SesionAutenticada | null }>) {
-  const navigate = useNavigate()
-  const { openPackage, search } = useNavigation()
+  const { openPackage, search, logInToBuy } = useNavigation()
   const comprador = useCompradorContext()
   return <HomePage api={api} onVerDetalle={openPackage} onSearch={search} favoritos={comprador?.favoritos} compra={comprador?.compra}
-    invitacion={session ? undefined : { onRegister: () => navigate(rutas.registro), onLogin: () => navigate(rutas.login) }} />
+    onIniciarSesion={session ? undefined : logInToBuy} />
 }
 
-export function ResultadosRoute({ api }: Readonly<CatalogoRouteProps>) {
+export function ResultadosRoute({ api, session }: Readonly<CatalogoRouteProps & { session: SesionAutenticada | null }>) {
   const navigate = useNavigate()
-  const { busqueda, changeSearch, openPackage } = useNavigation()
+  const { busqueda, changeSearch, openPackage, logInToBuy } = useNavigation()
   const comprador = useCompradorContext()
   return <ResultadosPage api={api} onVerDetalle={openPackage} filtros={busqueda} onFiltrosChange={changeSearch}
-    onBack={() => navigate(rutas.inicio)} favoritos={comprador?.favoritos} compra={comprador?.compra} />
+    onBack={() => navigate(rutas.inicio)} favoritos={comprador?.favoritos} compra={comprador?.compra}
+    onIniciarSesion={session ? undefined : logInToBuy} />
 }
 
 /** Only positive safe integers are package IDs; anything else shows not-found without a request. */
@@ -35,11 +35,12 @@ function parsePaqueteId(value: string | undefined): number | null {
   return Number.isSafeInteger(id) ? id : null
 }
 
-export function PaqueteRoute({ api }: Readonly<CatalogoRouteProps>) {
+export function PaqueteRoute({ api, session }: Readonly<CatalogoRouteProps & { session: SesionAutenticada | null }>) {
   const paqueteId = parsePaqueteId(useParams().id)
-  const { backToList } = useNavigation()
+  const { backToList, backLabel, logInToBuy } = useNavigation()
   const comprador = useCompradorContext()
-  return <PaquetePage key={paqueteId} api={api} paqueteId={paqueteId} onBack={backToList} favoritos={comprador?.favoritos} compra={comprador?.compra} />
+  return <PaquetePage key={paqueteId} api={api} paqueteId={paqueteId} onBack={backToList} backLabel={backLabel} favoritos={comprador?.favoritos} compra={comprador?.compra}
+    valoraciones={comprador?.valoraciones} onIniciarSesion={session ? undefined : logInToBuy} />
 }
 
 /** Rendered behind `RequireRole role="COMPRADOR"`, so the buyer context is present. */
@@ -58,5 +59,5 @@ export function ComprasRoute() {
   const comprador = useCompradorContext()
   if (!comprador) return null
   const { compras, loading, error, reload } = comprador.historial
-  return <ComprasPage compras={compras} loading={loading} error={error} onRetry={reload} onHome={() => navigate(rutas.inicio)} valoracionesApi={comprador.valoracionesApi} />
+  return <ComprasPage compras={compras} loading={loading} error={error} onRetry={reload} onHome={() => navigate(rutas.inicio)} valoraciones={comprador.valoraciones} />
 }

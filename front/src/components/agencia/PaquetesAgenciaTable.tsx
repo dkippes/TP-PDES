@@ -1,16 +1,22 @@
-import type { PaqueteGestionDTO } from '../../types/agencia'
+import { useMemo } from 'react'
+import type { PaqueteGestionDTO, VueloDTO } from '../../types/agencia'
 import { Tooltip } from '../Tooltip'
 import { formatPrecio, formatRango } from '../paquetes/format'
+import { textoVuelo } from './vuelos'
 
 type Props = {
   paquetes: readonly PaqueteGestionDTO[]
   /** Purchases per package id; a package with purchases is read-only. */
   comprasPorPaquete: ReadonlyMap<number, number>
+  /** Flights already loaded for the form, used to name each package's flights. */
+  vuelos: readonly VueloDTO[]
   onEdit: (paquete: PaqueteGestionDTO) => void
   onDelete: (paquete: PaqueteGestionDTO) => void
 }
 
-export function PaquetesAgenciaTable({ paquetes, comprasPorPaquete, onEdit, onDelete }: Readonly<Props>) {
+export function PaquetesAgenciaTable({ paquetes, comprasPorPaquete, vuelos, onEdit, onDelete }: Readonly<Props>) {
+  const vuelosPorId = useMemo(() => new Map(vuelos.map((vuelo) => [vuelo.id, vuelo])), [vuelos])
+  const vuelo = (id: number) => textoVuelo(vuelosPorId.get(id), id)
   return <div className="overflow-x-auto">
     <table className="w-full text-left text-sm"><caption className="sr-only">Paquetes de la agencia</caption>
       <thead className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500"><tr>
@@ -32,7 +38,10 @@ export function PaquetesAgenciaTable({ paquetes, comprasPorPaquete, onEdit, onDe
           <td className="px-3 py-4 font-semibold text-slate-900">{paquete.origen} → {paquete.destino}</td>
           <td className="px-3 py-4 text-slate-500">{formatRango(paquete.fechaInicial, paquete.fechaFinal)}</td>
           <td className="px-3 py-4 text-slate-500">{paquete.hotel.nombre}</td>
-          <td className="px-3 py-4 text-slate-500">{paquete.vueloIdaId} / {paquete.vueloVueltaId}</td>
+          <td className="px-3 py-4 text-slate-500">
+            <span className="block whitespace-nowrap"><span className="font-medium text-slate-700">Ida</span> {vuelo(paquete.vueloIdaId)}</span>
+            <span className="block whitespace-nowrap"><span className="font-medium text-slate-700">Vuelta</span> {vuelo(paquete.vueloVueltaId)}</span>
+          </td>
           <td className="px-3 py-4 text-right text-slate-900">{formatPrecio(paquete.precio)}</td>
           <td className="px-3 py-4 text-right text-slate-500">{paquete.disponibilidad ?? 'Sin datos'}</td>
           <td className="px-3 py-4"><div className="flex justify-end gap-3 whitespace-nowrap">

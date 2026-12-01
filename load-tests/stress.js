@@ -13,13 +13,13 @@ const VUS_RECUPERACION = 5;
 
 export const options = {
   stages: [
-    { duration: '1m', target: VUS_1 },
-    { duration: '1m', target: VUS_2 },
-    { duration: '1m', target: VUS_3 },
-    { duration: '1m', target: VUS_PICO },
-    { duration: '1m', target: VUS_PICO },
+    { duration: '30s', target: VUS_1 },
+    { duration: '30s', target: VUS_2 },
+    { duration: '30s', target: VUS_3 },
+    { duration: '30s', target: VUS_PICO },
+    { duration: '45s', target: VUS_PICO },
+    { duration: '15s', target: VUS_RECUPERACION },
     { duration: '30s', target: VUS_RECUPERACION },
-    { duration: '1m', target: VUS_RECUPERACION },
   ],
   thresholds: THRESHOLDS_LAXOS,
 };
