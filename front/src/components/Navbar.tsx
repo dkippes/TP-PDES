@@ -12,7 +12,7 @@ type NavbarProps = {
   busy: boolean
 }
 
-const linkClass = 'rounded-lg px-3 py-2 text-slate-600 hover:bg-slate-100 hover:text-slate-900 disabled:opacity-50 aria-[current=page]:bg-sky-50 aria-[current=page]:text-sky-700'
+const linkClass = 'rounded-lg px-3 py-2 text-slate-600 hover:bg-slate-100 hover:text-slate-900 disabled:opacity-50 aria-[current=page]:bg-red-600 aria-[current=page]:text-white aria-[current=page]:hover:bg-red-700 aria-[current=page]:hover:text-white'
 
 export function Navbar({ user, onLogout, busy }: Readonly<NavbarProps>) {
   const navigate = useNavigate()
