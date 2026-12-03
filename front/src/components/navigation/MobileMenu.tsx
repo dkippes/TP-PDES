@@ -15,7 +15,7 @@ type MobileMenuProps = {
   onLogout: () => void
 }
 
-const itemClass = 'block w-full rounded-lg px-3 py-2.5 text-left font-medium text-slate-700 hover:bg-slate-50 aria-[current=page]:bg-sky-50 aria-[current=page]:text-sky-700'
+const itemClass = 'block w-full rounded-lg px-3 py-2.5 text-left font-medium text-slate-700 hover:bg-slate-50 aria-[current=page]:bg-red-600 aria-[current=page]:text-white aria-[current=page]:hover:bg-red-700 aria-[current=page]:hover:text-white'
 
 /** Phone navigation: links and account collapse behind one button, and the panel closes after choosing. */
 export function MobileMenu({ items, user, busy, onNavigate, onLogout }: Readonly<MobileMenuProps>) {
