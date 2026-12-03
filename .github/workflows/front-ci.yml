@@ -66,8 +66,8 @@ jobs:
           cache-from: type=gha,scope=front
           cache-to: type=gha,mode=max,scope=front
 
-  bdd:
-    name: Gherkin registration & login
+  e2e:
+    name: Browser purchase & review
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -92,15 +92,15 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Test frontend registration and login with Gherkin
-        run: npm run test:bdd
+      - name: Test buyer login, purchase and review
+        run: npm run test:e2e
 
-      - name: Upload Gherkin results
+      - name: Upload Playwright results
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: frontend-bdd-results
+          name: frontend-e2e-results
           path: |
-            front/playwright-bdd-report/
-            front/test-results-bdd/
+            front/playwright-report/
+            front/test-results/
           retention-days: 7
