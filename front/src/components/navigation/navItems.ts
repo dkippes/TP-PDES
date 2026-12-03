@@ -10,7 +10,7 @@ const porRol: Record<string, { label: string; path: string }[]> = {
 
 /** Header links for a role; desktop and phone render the same list. */
 export function navItems(role: string | undefined, pathname: string, busy: boolean): NavItem[] {
-  const inicio = { label: 'Inicio', path: rutas.inicio, current: pathname === rutas.inicio, disabled: false }
+  const inicio = { label: 'Home', path: rutas.inicio, current: pathname === rutas.inicio, disabled: false }
   // Role pages depend on the session, so they wait while it is being restored or closed.
   const propios = (role ? porRol[role] ?? [] : []).map((item) => ({ ...item, current: pathname === item.path, disabled: busy }))
   return [inicio, ...propios]
