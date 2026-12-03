@@ -33,3 +33,4 @@ export const { resumirClientes } = await import(await moduleUrl('components/agen
 export const vuelos = await import(await moduleUrl('components/agencia/vuelos.ts', { '../paquetes/format': await moduleUrl('components/paquetes/format.ts') }))
 export const calendario = await import(await moduleUrl('components/forms/calendario.ts'))
 export const format = await import(await moduleUrl('components/paquetes/format.ts'))
+export const { navItems } = await import(await moduleUrl('components/navigation/navItems.ts', { '../../routes/rutas': await moduleUrl('routes/rutas.ts') }))

@@ -42,7 +42,7 @@ export function MobileMenu({ items, user, busy, onNavigate, onLogout }: Readonly
             <button type="button" disabled={busy} onClick={() => go(rutas.login)}
               className="rounded-lg border border-slate-300 px-3 py-2.5 font-semibold text-slate-700 hover:bg-slate-50">Iniciar sesión</button>
             <button type="button" disabled={busy} onClick={() => go(rutas.registro)}
-              className="rounded-lg bg-sky-700 px-3 py-2.5 font-semibold text-white hover:bg-sky-800">Registrarse</button>
+              className="rounded-lg bg-emerald-600 px-3 py-2.5 font-semibold text-white hover:bg-emerald-700">Registrarse</button>
           </div>}
       </div>
     </div>}
