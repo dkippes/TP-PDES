@@ -6,8 +6,6 @@ Inicio muestra el catálogo completo de paquetes para visitantes y usuarios aute
 
 Las tarjetas de Inicio, resultados y favoritos abren `/paquetes/{id}`. El detalle es público y muestra origen, destino, fechas, precio, hotel, foto y agencia; usa una imagen local si falta la foto o no carga. La URL permite compartir y recargar. Volver al listado y los botones atrás/adelante del navegador conservan los filtros, orden y página de resultados. Los compradores pueden guardar favoritos y comprar mediante los mismos flujos del catálogo.
 
-`npm run test:paquete-detalle` verifica estos comportamientos en Chrome preinstalado con APIs simuladas. Usa el runner de Node y Playwright existentes, inicia Vite en el puerto 15175 y no necesita backend. Se ejecuta por separado de `npm test` y de los seis escenarios Gherkin de autenticación.
-
 ADMINISTRADOR accede al ABM de usuarios y agencias mediante Administración en la navegación. Inicio vuelve al catálogo. Las peticiones administrativas usan el JWT en memoria; ante un 401 comparten la renovación de sesión y reintentan una vez.
 
 El transporte JSON y los errores se comparten en `src/api/http.ts`; la renovación está en `src/api/authenticated.ts`. Las operaciones de usuarios/agencias dependen de ese transporte mediante contratos separados en `src/api/admin.ts`. Los DTOs de alta y edición son distintos en `src/types/admin.ts`: crear requiere contraseña y editar permite omitirla. Los paneles coordinan estado y acciones; formularios, tabla y detalle de usuario tienen componentes propios.
@@ -16,17 +14,19 @@ Usuarios incluye búsqueda, filtro por rol, detalle, alta, edición y baja confi
 
 Con Compose y perfil `dev`, ingresá con `admin@gmail.com` / `12345678`. El backend carga automáticamente las agencias, cuentas y paquetes demo; ver [README principal](../README.md#administración-y-datos-demo).
 
-## Gherkin de registro y login
+## Test de navegador
 
-Desde esta carpeta, ejecutá `npm run test:bdd` para probar únicamente los seis escenarios existentes de registro y login con respuestas de API simuladas. Requiere Node, las dependencias instaladas y Chrome preinstalado; Vite arranca automáticamente.
+Playwright ejecuta un solo recorrido. El comprador inicia sesión, compra un paquete desde Inicio, selecciona **Ver mis compras** y publica una valoración.
 
-Para ver las acciones en Chrome y avanzar paso a paso con el inspector:
+Usá Node y Chrome instalado. Desde esta carpeta, instalá las dependencias con `npm ci` y ejecutá `npm run test:e2e`. Playwright inicia Vite en el puerto 15174 y simula la API, por lo que alcanza con el frontend.
+
+Para avanzar paso a paso en el inspector de Playwright, ejecutá el siguiente comando.
 
 ```powershell
-npm run test:bdd:debug
+npm run test:e2e:debug
 ```
 
-Usá **Step over** para avanzar o **Resume** para continuar. Más detalles en [la guía de Gherkin](../Docs/gherkin.md).
+Usá **Step over** para avanzar o **Resume** para continuar.
 
 ## Authentication integration
 

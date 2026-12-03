@@ -330,12 +330,11 @@ El backend expone `GET /api/favoritos`, `PUT /api/favoritos/{paqueteId}` y `DELE
 | Backend: unitarios, integración (MockMvc + H2) y arquitectura (ArchUnit) | `backend/` | `./gradlew test` |
 | flying-service | `flying.service/` | `./gradlew test` |
 | Frontend: lint, tests unitarios y build | `front/` | `npm run lint`, `npm test`, `npm run build` |
-| Frontend: tests de navegador por sección | `front/` | `npm run test:admin`, `test:admin-reportes`, `test:agencia`, `test:paquete-detalle`, `test:rutas`, `test:valoraciones` |
-| Frontend: escenarios Gherkin de registro y login | `front/` | `npm run test:bdd` |
+| Frontend: compra y valoración en el navegador | `front/` | `npm run test:e2e` |
 
 En Windows sin shell POSIX, usá `gradlew.bat` en lugar de `./gradlew`. `./gradlew build` también exige la cobertura mínima.
 
-Los tests de navegador y Gherkin requieren Node y Chrome instalado; levantan Vite solos y simulan la API, sin backend ni Docker. Para la primera vez: `cd front && npm ci`. Para ver Chrome paso a paso en el inspector de Playwright: `npm run test:bdd:debug` (**Step over** avanza una acción, **Resume** continúa). Escenarios en [Docs/gherkin.md](Docs/gherkin.md).
+El único test de Playwright usa Chrome instalado y una API simulada. El comprador inicia sesión, compra un paquete desde Inicio, selecciona **Ver mis compras** y publica una valoración. Consultá los requisitos y el modo de depuración en la [guía del frontend](front/README.md#test-de-navegador).
 
 ## Calidad de código y CI/CD
 
@@ -390,7 +389,7 @@ Repositorio y automatización:
 Pruebas:
 
 - [x] Test unitario: pruebas del mapeo de roles (`ProfileRoleTest`) y de funciones de autenticación del frontend con HTTP simulado.
-- [x] Test de interfaz / E2E: escenarios Gherkin de registro y login ejecutados con Playwright. Prueban la interfaz con API simulada; no son E2E con backend real.
+- [x] Test de interfaz con Playwright. Cubre el recorrido de compra y valoración con una API simulada.
 - [x] Test de integración: pruebas Spring Boot con MockMvc, servicios y repositorios reales usando H2. No verifican PostgreSQL/Flyway ni ambos servicios ejecutándose juntos.
 
 ### Checkpoint 3

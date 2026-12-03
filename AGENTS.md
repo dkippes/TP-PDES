@@ -113,14 +113,14 @@ These rules apply to both Kotlin services unless a local package already establi
 - `GET /api/vuelos` (ADMINISTRADOR/AGENTE, rule in `VueloEndpointRules`) proxies flying-service's flight list through `VueloService`, soonest first, as `{ id, origen, destino, fecha, hora, aerolinea, disponibilidad }`; 503 when flying-service is unreachable.
 - `GET /api/ventas` (AGENTE only, rule in `VentaEndpointRules`) returns the sales of the agent's agency, newest first, as `{ id, operacionId, precio, fecha, paqueteId, origen, destino, hotel, cliente: { id, nombre, apellido, correo } }`.
 - `POST /api/auth/register-agencia` (public) takes `{ usuario: <register body>, agencia: { nombre, email } }` and creates the agency and its first AGENTE in one transaction. It returns 201 with the public user, 409 for a duplicated user or agency email, and 400 with `usuario.*` / `agencia.*` field errors.
-- Frontend: `/agencia` (`AgenciaPage`, AGENTE only, "Mi agencia" in the navbar) reads the agency from `GET /api/usuarios/me` and has "Mis paquetes" (table, pagination, create/edit/delete via `api/agencia.ts`; the form asks first for the trip dates with the custom month calendar `components/forms/DateRangePicker.tsx` (pick "from" then "to"; days with available flights are marked; helpers in `components/forms/calendario.ts`), then offers the outbound flight from `GET /api/vuelos` inside them (which fixes origin/destination) and a return flight on the reverse route, inside the dates and on or after the outbound one; only flights with seats are offered and changing the dates drops flights that no longer fit, see `components/agencia/vuelos.ts`; its dropdowns use the custom accessible `components/forms/Select.tsx` instead of the native select; options carry a label, a secondary line and a status badge, and the list and calendar float with fixed position through `hooks/useFloatingPanel.ts` so they never grow or scroll the dialog) and "Ventas y clientes" (sales plus clients summarized in the frontend by `resumirClientes`). `/registro-agencia` (`RegisterAgenciaPage`, linked from `/registro`) registers an agency and redirects to login like the buyer registration. `npm run test:agencia` runs the Playwright smoke tests with intercepted API (Vite on port 15177).
+- Frontend: `/agencia` (`AgenciaPage`, AGENTE only, "Mi agencia" in the navbar) reads the agency from `GET /api/usuarios/me` and has "Mis paquetes" (table, pagination, create/edit/delete via `api/agencia.ts`; the form asks first for the trip dates with the custom month calendar `components/forms/DateRangePicker.tsx` (pick "from" then "to"; days with available flights are marked; helpers in `components/forms/calendario.ts`), then offers the outbound flight from `GET /api/vuelos` inside them (which fixes origin/destination) and a return flight on the reverse route, inside the dates and on or after the outbound one; only flights with seats are offered and changing the dates drops flights that no longer fit, see `components/agencia/vuelos.ts`; its dropdowns use the custom accessible `components/forms/Select.tsx` instead of the native select; options carry a label, a secondary line and a status badge, and the list and calendar float with fixed position through `hooks/useFloatingPanel.ts` so they never grow or scroll the dialog) and "Ventas y clientes" (sales plus clients summarized in the frontend by `resumirClientes`). `/registro-agencia` (`RegisterAgenciaPage`, linked from `/registro`) registers an agency and redirects to login like the buyer registration.
 
 ## Favorites
 
 - `GET /api/favoritos` returns only the current buyer's favorites, newest first, as `{ paquete: { id, origen, destino, hotel: { nombre } }, agregadoEn }` DTOs. `PUT /api/favoritos/{paqueteId}` and `DELETE /api/favoritos/{paqueteId}` are idempotent and return 204. Saving a missing package returns 404; removing an absent favorite or deleted package returns 204. IDs must be positive.
 - All three operations require COMPRADOR. The service obtains ownership from the signed JWT and verifies that the persisted account still has a buyer profile. It accepts no buyer ID from the client. Writes lock the user's row to serialize concurrent requests and the schema enforces one favorite per buyer/package.
 - Migration `V5__create_favorito.sql` uses `ON DELETE CASCADE` for buyer and package references. Deleting packages (including through agency deletion) or deleting buyers clears the corresponding favorites. Role-change attempts are rejected and preserve the buyer's profile and favorites. Existing restrictions for purchases/reviews remain in force. Matching Hibernate `@OnDelete` mappings preserve deletion behavior in schema-generated H2 tests.
-- Favorites store interest, use current package data and do not reserve flights or fix a price. Administrator consultation, purchases and reviews belong to separate tickets. Keep the six existing Gherkin scenarios; favorites contract tests use the existing Node runner and backend behavior/security tests use MockMvc and production-signed JWTs.
+- Favorites store interest, use current package data and do not reserve flights or fix a price. Administrator consultation, purchases and reviews belong to separate tickets. Favorites contract tests use the existing Node runner and backend behavior/security tests use MockMvc and production-signed JWTs.
 
 ## Flight sales
 
@@ -168,7 +168,7 @@ k6 scripts in `load-tests/` run through the `k6` service of `docker-compose.load
 - Migration `V7__valoracion_por_compra.sql` adds the purchase link, creation date, uniqueness, score check and package/date index, and makes comments optional. Historical ratings are preserved without assigning an arbitrary purchase; their purchase link remains null and their date defaults to the migration timestamp. Existing buyer/package deletion restrictions stay in place.
 - Migration `V8__valoracion_por_paquete.sql` moves ratings from purchases to packages: it keeps only the newest rating per buyer and package (by creation date, then id), drops `compra_id` with its foreign key and uniqueness, and adds the `uk_valoracion_comprador_paquete` constraint. The `Valoracion` entity no longer references `Compra`.
 - Frontend: a buyer rates a trip once, either from each package card in Mis compras (one control per package, however many purchases it groups) or from the package page, which shows the controls only when the buyer bought that package; after purchase confirmation a notice points to both. `api/valoraciones.ts` separates public reads from authenticated buyer operations. `useValoraciones` lives in `CompradorPage` and reaches Mis compras and the package page through the buyer context, so both share confirmed state; `ValoracionViaje` renders the own rating and `ValoracionForm` reuses the existing modal and async-action hook. Saving or deleting from the package page reloads its public list and average. Failed saves preserve the form and the purchases. Package detail shows anonymous ratings, dates and average to every role and visitors, with independent loading/error/retry states for the public list and the buyer's own ratings.
-- Run `npm run test:valoraciones` from `front/` for browser behavior tests using preinstalled Chrome and Vite port 15177. They cover one rating per package across purchases, rating from Mis compras and from the package page, editing, removal, anonymity, mobile layout, retries, buyers who did not buy the package and purchase independence; they introduce no Gherkin scenarios. Backend tests cover permissions, persisted role checks, validation, concurrency and migration constraints through the existing test setup.
+- Backend rating tests cover permissions, persisted role checks, validation, concurrency and migration constraints through the existing test setup.
 
 ## Local development
 
@@ -220,18 +220,12 @@ npm ci
 npm run lint
 npm test
 npm run build
-npm run test:admin
-npm run test:paquete-detalle
-npm run test:bdd
+npm run test:e2e
 ```
 
-Gherkin tests require preinstalled Chrome and port 15174 to be free. See `Docs/gherkin.md` for scope and reports.
-
-`test:paquete-detalle` uses Node's test runner, the existing Playwright dependency and preinstalled Chrome, with Vite on port 15175. It intercepts every API request to verify public detail URLs, reload/back/forward, retained search filters, mobile layout, photo fallback, errors and buyer actions; no backend or browser download is required. It is separate from `npm test` and the six authentication Gherkin scenarios.
+The single Playwright test covers buyer login, purchase from Inicio, opening Mis compras through Ver mis compras and publishing a rating. `front/playwright.config.ts` starts Vite on port 15174, uses preinstalled Chrome and runs the test with simulated API responses. Use `npm run test:e2e:debug` to step through the flow in the Playwright Inspector. `npm test` runs the Node tests under `front/tests/`.
 
 Use `npm run dev` for local Vite development and `npm run preview` to inspect a production build.
-
-`npm run test:admin` verifies that role selection remains available at creation and is disabled when editing every account type, including the current administrator; personal data and agent agency changes remain editable. It uses the existing Playwright dependency, preinstalled Chrome and Vite on port 15178, with simulated API responses.
 
 ### Application backend
 
@@ -266,14 +260,6 @@ Each service `Dockerfile` is multi-stage: `target: dev` (used by `docker-compose
 Code quality uses SonarQube Cloud project `dkippes_TP-PDES` in organization `dkippes` for the three applications. Root `sonar-project.properties` defines the scope; `.github/workflows/sonar.yml` runs on pushes/PR targeting `develop` without path filters and publishes the `Sonar Quality Gate` check. Setup and limitations are documented in `Docs/sonar.md`. Configure GitHub Actions secret `SONAR_TOKEN`; disable Sonar automatic analysis and align its main branch with `develop`.
 
 Both Kotlin services use JaCoCo 0.8.15: `gradlew.bat check sonarDependencies` generates XML/HTML coverage, enforces at least 80% total LINE COVEREDRATIO separately for each service, and exports dependency JARs for the root scanner. `check`/`build` depend on `jacocoTestCoverageVerification`; no Kotlin classes are excluded. Frontend coverage is intentionally deferred: `sonar.coverage.exclusions=front/src/**` excludes only coverage, not static analysis. Keep frontend lint/test/build; do not claim frontend coverage until LCOV is configured.
-
-## Frontend behavior tests (Gherkin)
-
-Only registration and login have Spanish Gherkin scenarios under `front/bdd/`, executed with `playwright-bdd` and preinstalled Chrome. Keep the six existing scenarios; do not add Gherkin scenarios for other functionality without an explicit request. `front/playwright.bdd.config.ts` selects those two feature files and starts only Vite on port 15174. Step definitions intercept API requests with Playwright routes; these tests verify frontend behavior with simulated responses, not backend authentication or persistence. Node contract/session tests remain separate under `front/tests/`.
-
-Run `npm run test:bdd` from `front/`. It typechecks steps, generates Playwright tests from features, and runs them. Generated `.features-gen/` is ignored. Reports are saved in `front/playwright-bdd-report/` and failures in `front/test-results-bdd/`. See `Docs/gherkin.md` for scope and commands. No Java, Docker or backend startup is needed.
-
-Use `npm run test:bdd:debug` to open Chrome and the Playwright Inspector and step through browser actions. This script includes `--debug` directly rather than relying on npm argument forwarding.
 
 ## Environment and secrets
 
