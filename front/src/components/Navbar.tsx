@@ -34,7 +34,7 @@ export function Navbar({ user, onLogout, busy }: Readonly<NavbarProps>) {
               ? <AccountMenu user={user} busy={busy} onLogout={onLogout} />
               : <>
                 <button className={linkClass} type="button" onClick={() => navigate(rutas.login)} disabled={busy}>Iniciar sesión</button>
-                <button className="rounded-lg bg-sky-700 px-4 py-2 text-white hover:bg-sky-800 disabled:opacity-50" type="button" onClick={() => navigate(rutas.registro)} disabled={busy}>Registrarse</button>
+                <button className="rounded-lg bg-emerald-600 px-4 py-2 text-white hover:bg-emerald-700 disabled:opacity-50" type="button" onClick={() => navigate(rutas.registro)} disabled={busy}>Registrarse</button>
               </>}
           </div>
         </div>
