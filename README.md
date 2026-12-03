@@ -106,6 +106,8 @@ cp k8s/secrets.env.example k8s/secrets.env
 
 Para versiones de Kubernetes anteriores a la 1.34, usá metrics-server 0.8.1 (ver [Docs/kubernetes.md](Docs/kubernetes.md)).
 
+Si el clúster se recrea (con *Reset Kubernetes Cluster* o al cambiar su modo en Docker Desktop), se pierden el ingress controller y metrics-server: repetí este paso.
+
 ### 2. Construir las imágenes
 
 Hay que repetirlo cada vez que cambia el código:
@@ -117,7 +119,14 @@ docker build -t aterrizar-front:k8s --build-arg VITE_API_URL=http://localhost ./
 docker build -t aterrizar-alloy:1.10.0-k8s ./k8s/observability
 ```
 
-Después de reconstruir una imagen con el clúster ya levantado: `kubectl rollout restart deployment/<componente> -n aterrizar`.
+Después de reconstruir con el clúster ya levantado, hay que reiniciar los componentes. Docker Desktop crea el clúster en modo **kind** por defecto: su nodo (`desktop-control-plane`) guarda una copia propia de cada imagen y, si no se borra, sigue usando la vieja aunque reinicies.
+
+```bash
+docker exec desktop-control-plane crictl rmi aterrizar-backend:k8s aterrizar-flying-service:k8s aterrizar-front:k8s
+kubectl rollout restart deployment/backend deployment/flying-service deployment/front -n aterrizar
+```
+
+Si `kubectl get nodes` muestra `docker-desktop`, el clúster está en modo kubeadm, que usa las imágenes locales directamente: alcanza con el `rollout restart`.
 
 ### 3. Levantar
 
@@ -153,10 +162,12 @@ Sus Services son de tipo `LoadBalancer`, y Docker Desktop los publica en `localh
 ### Problemas comunes
 
 - **Grafana o Prometheus no responden en `localhost`:** el puerto 3005 o el 9090 está ocupado por otro proceso, por ejemplo el Grafana de Compose. Bajá Compose y mirá `kubectl get svc -n aterrizar-observability`: la columna `EXTERNAL-IP` de `grafana` y `prometheus` tiene que mostrar una IP, no `<pending>`.
-- **http://localhost no responde:** falta el ingress controller del paso 1.
+- **http://localhost no responde:** falta el ingress controller del paso 1. Pasa también si el clúster se recreó.
+- **La app muestra una versión vieja:** reconstruí las imágenes y reinicialas como indica el paso 2.
+- **No aparecen los datos demo nuevos:** el seed agrega lo que falta pero no modifica lo que ya existe. Para arrancar de cero, `kubectl delete -k k8s/` y `kubectl apply -k k8s/` (borra los datos de las bases).
 - **El HPA muestra `cpu: <unknown>`:** falta metrics-server o su parche.
 - **`kubectl apply -k k8s/` falla con un error sobre `secrets.env`:** falta crear `k8s/secrets.env`.
-- **Alloy queda en `ErrImageNeverPull`:** el clúster no ve la imagen local de Alloy. Solo afecta a los logs en Loki; la app y las métricas funcionan.
+- **Un pod queda en `ErrImagePull` o `ImagePullBackOff`:** falta construir su imagen (paso 2) o el tag no coincide con el de su manifiesto. Si es Alloy, solo afecta a los logs en Loki; la app y las métricas funcionan.
 
 ## Tests de carga (k6)
 

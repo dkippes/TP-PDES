@@ -45,13 +45,19 @@ kubectl wait -n ingress-nginx --for=condition=ready pod -l app.kubernetes.io/com
 
 El proyecto ingress-nginx fue archivado en 2026 y ya no recibe actualizaciones. Se usa porque es el que se vio en la materia y alcanza para un cluster local.
 
-metrics-server (necesario para el HPA). Para Kubernetes 1.31–1.33, incluido Docker Desktop con Kubernetes 1.32, usá la versión 0.8.1:
+metrics-server (necesario para el HPA). Para Kubernetes 1.34 o posterior usá la versión 0.9.1:
+
+```bash
+kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/download/v0.9.1/components.yaml
+```
+
+Para Kubernetes 1.31–1.33, por ejemplo Docker Desktop en modo kubeadm con Kubernetes 1.32, usá la 0.8.1:
 
 ```bash
 kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/download/v0.8.1/components.yaml
 ```
 
-Para Kubernetes 1.34 o posterior, usá la [versión compatible de metrics-server](https://github.com/kubernetes-sigs/metrics-server#compatibility-matrix).
+`kubectl version` muestra la versión del clúster en `Server Version`. Ver la [tabla de compatibilidad de metrics-server](https://github.com/kubernetes-sigs/metrics-server#compatibility-matrix).
 
 Docker Desktop usa certificados que metrics-server no valida, así que hace falta este parche:
 
@@ -60,6 +66,8 @@ kubectl patch deployment metrics-server -n kube-system --type=json --patch-file 
 ```
 
 El parche va en un archivo para que el comando funcione igual en PowerShell y en bash.
+
+Si el clúster se recrea (con *Reset Kubernetes Cluster* o al cambiar su modo en Docker Desktop), se pierden el ingress controller y metrics-server: repetí esta sección.
 
 ## Construir las imágenes
 
@@ -83,7 +91,19 @@ docker build -t aterrizar-alloy:1.10.0-k8s ./k8s/observability
 
 La imagen de Alloy usa el paquete oficial de Grafana sobre Debian.
 
-Vite fija la URL del backend al construir. El frontend y el backend salen por el mismo origen (`http://localhost`) a través del Ingress. Kubernetes en Docker Desktop puede usar las imágenes construidas en el motor local.
+Vite fija la URL del backend al construir. El frontend y el backend salen por el mismo origen (`http://localhost`) a través del Ingress.
+
+Kubernetes en Docker Desktop usa las imágenes construidas en el motor local, sin registry. Cómo las ve depende del modo del clúster, que se elige en Settings > Kubernetes:
+
+- **kind**, el modo por defecto: el nodo se llama `desktop-control-plane` y tiene su propio almacén de imágenes. Cuando le falta una, la pide al motor local a través de un mirror de Docker Desktop. Por eso los manifiestos usan `imagePullPolicy: IfNotPresent`: con `Never` el nodo nunca la pediría.
+- **kubeadm**: el nodo se llama `docker-desktop` y usa las imágenes del motor directamente.
+
+Después de reconstruir con el clúster ya levantado, en modo kind hay que borrar la copia del nodo para que tome la nueva; en kubeadm alcanza con el `rollout restart`:
+
+```bash
+docker exec desktop-control-plane crictl rmi aterrizar-backend:k8s aterrizar-flying-service:k8s aterrizar-front:k8s
+kubectl rollout restart deployment/backend deployment/flying-service deployment/front -n aterrizar
+```
 
 ## Levantar
 
@@ -180,6 +200,8 @@ Esto también borra los datos de las bases.
 - El backend o flying-service no logran conectarse a su base después de cambiar una clave: la clave se fija al crear el volumen. Borrá el namespace y volvé a aplicar.
 - Falta un pod y no aparece ni en `Pending`: la ResourceQuota lo rechazó. Buscá `exceeded quota` en `kubectl get events -n aterrizar` y revisá `kubectl describe resourcequota -n aterrizar`.
 - Pods en `Pending`: al nodo no le alcanzan los recursos o el volumen todavía no se creó; mirá `kubectl describe pod`.
-- `ImagePullBackOff` en la aplicación o `ErrImageNeverPull` en Alloy: revisá que la imagen local tenga el tag que indica su manifiesto.
-- http://localhost no responde: falta instalar el ingress controller. Si responde 404 de nginx, el controller está pero el Ingress todavía no se aplicó o no se sincronizó.
+- `ErrImagePull` o `ImagePullBackOff`: revisá que la imagen local exista y tenga el tag que indica su manifiesto.
+- La app muestra una versión vieja: reconstruí las imágenes y, en modo kind, borrá la copia del nodo antes del `rollout restart` (ver [Construir las imágenes](#construir-las-imágenes)).
+- No aparecen los datos demo nuevos: el seed agrega lo que falta pero no modifica lo que ya existe. Borrá el namespace y volvé a aplicar.
+- http://localhost no responde: falta instalar el ingress controller, o se perdió porque el clúster se recreó. Si responde 404 de nginx, el controller está pero el Ingress todavía no se aplicó o no se sincronizó.
 - HPA con `<unknown>` en el uso de CPU: falta metrics-server o el parche `--kubelet-insecure-tls`.
