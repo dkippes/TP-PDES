@@ -1,7 +1,9 @@
 import { formatFechaCompleta, formatPrecio, formatRango } from '../paquetes/format'
 import type { CompraGrupo } from './agruparCompras'
+import type { ValoracionesControls } from '../../hooks/useValoraciones'
+import { ValoracionViaje } from '../valoraciones/ValoracionViaje'
 
-export function CompraGrupoCard({ grupo }: Readonly<{ grupo: CompraGrupo }>) {
+export function CompraGrupoCard({ grupo, valoraciones }: Readonly<{ grupo: CompraGrupo; valoraciones: ValoracionesControls }>) {
   const { paquete, compras, total } = grupo
   return <li className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
     <div className="flex flex-wrap items-start justify-between gap-4">
@@ -18,12 +20,16 @@ export function CompraGrupoCard({ grupo }: Readonly<{ grupo: CompraGrupo }>) {
         <p className="text-2xl font-bold text-slate-900">{formatPrecio(total)}</p>
       </div>
     </div>
+    <ValoracionViaje destino={paquete.destino} valoracion={valoraciones.porPaquete.get(paquete.id)}
+      disabled={valoraciones.loading || !!valoraciones.error}
+      onGuardar={(datos) => valoraciones.guardar(paquete.id, datos)}
+      onEliminar={() => valoraciones.eliminar(paquete.id)} />
     <details className="group mt-5 border-t border-slate-200 pt-4">
       <summary className="cursor-pointer text-sm font-semibold text-sky-700 hover:text-sky-900">
         Ver detalle de {compras.length === 1 ? 'la compra' : `las ${compras.length} compras`}
       </summary>
       <ul className="mt-3 divide-y divide-slate-100 text-sm">
-        {compras.map((compra) => <li key={compra.id} className="flex items-center justify-between gap-4 py-2.5">
+        {compras.map((compra) => <li key={compra.id} className="flex flex-wrap items-center justify-between gap-4 py-3">
           <span className="text-slate-700">Compra n.º {compra.id} · {formatFechaCompleta(compra.fecha)}</span>
           <span className="font-semibold text-slate-900">{formatPrecio(compra.precio)}</span>
         </li>)}

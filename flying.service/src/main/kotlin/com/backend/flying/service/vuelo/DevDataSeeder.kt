@@ -62,15 +62,21 @@ class DevDataSeeder(
             Ruta("Aerolíneas Argentinas", "Buenos Aires", "Bariloche", LocalTime.of(7, 30), 180, 2),
             Ruta("Aerolíneas Argentinas", "Bariloche", "Buenos Aires", LocalTime.of(11, 15), 180, 2),
             Ruta("Aerolíneas Argentinas", "Buenos Aires", "Mendoza", LocalTime.of(9, 0), 150, 3),
+            Ruta("Aerolíneas Argentinas", "Mendoza", "Buenos Aires", LocalTime.of(18, 30), 150, 3),
             Ruta("Flybondi", "Buenos Aires", "Córdoba", LocalTime.of(6, 45), 186, 2),
             Ruta("Flybondi", "Córdoba", "Buenos Aires", LocalTime.of(20, 10), 186, 2),
             Ruta("JetSMART", "Buenos Aires", "Salta", LocalTime.of(13, 20), 186, 3),
+            Ruta("JetSMART", "Salta", "Buenos Aires", LocalTime.of(17, 45), 186, 3),
             Ruta("Aerolíneas Argentinas", "Buenos Aires", "Ushuaia", LocalTime.of(5, 50), 189, 4),
+            Ruta("Aerolíneas Argentinas", "Ushuaia", "Buenos Aires", LocalTime.of(14, 20), 189, 4),
             Ruta("Aerolíneas Argentinas", "Buenos Aires", "Madrid", LocalTime.of(22, 30), 300, 5),
             Ruta("Iberia", "Madrid", "Buenos Aires", LocalTime.of(12, 0), 280, 5),
             Ruta("American Airlines", "Buenos Aires", "Miami", LocalTime.of(23, 15), 250, 4),
+            Ruta("American Airlines", "Miami", "Buenos Aires", LocalTime.of(21, 0), 250, 4),
             Ruta("LATAM", "Buenos Aires", "Río de Janeiro", LocalTime.of(10, 40), 200, 3),
+            Ruta("LATAM", "Río de Janeiro", "Buenos Aires", LocalTime.of(16, 25), 200, 3),
             Ruta("LATAM", "Buenos Aires", "Santiago", LocalTime.of(15, 5), 170, 3),
+            Ruta("LATAM", "Santiago", "Buenos Aires", LocalTime.of(8, 50), 170, 3),
         )
     }
 }

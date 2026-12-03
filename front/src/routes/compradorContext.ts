@@ -1,5 +1,6 @@
 import { useOutletContext } from 'react-router'
 import type { useCompras } from '../hooks/useCompras'
+import type { ValoracionesControls } from '../hooks/useValoraciones'
 import type { CompraControls } from '../types/compra'
 import type { FavoritosControls } from '../types/favorito'
 import type { PaqueteResponseDTO } from '../types/paquete'
@@ -10,6 +11,7 @@ export type CompradorContext = {
   paquetesFavoritos: PaqueteResponseDTO[]
   compra: CompraControls
   historial: ReturnType<typeof useCompras>
+  valoraciones: ValoracionesControls
 }
 
 /** Undefined for visitors and other roles, whose catalog routes render without buyer actions. */
