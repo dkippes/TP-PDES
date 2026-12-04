@@ -341,11 +341,11 @@ El backend expone `GET /api/favoritos`, `PUT /api/favoritos/{paqueteId}` y `DELE
 | Backend: unitarios, integración (MockMvc + H2) y arquitectura (ArchUnit) | `backend/` | `./gradlew test` |
 | flying-service | `flying.service/` | `./gradlew test` |
 | Frontend: lint, tests unitarios y build | `front/` | `npm run lint`, `npm test`, `npm run build` |
-| Frontend: compra y valoración en el navegador | `front/` | `npm run test:e2e` |
+| Frontend: compra y valoración con Gherkin | `front/` | `npm run test:e2e` |
 
 En Windows sin shell POSIX, usá `gradlew.bat` en lugar de `./gradlew`. `./gradlew build` también exige la cobertura mínima.
 
-El único test de Playwright usa Chrome instalado y una API simulada. El comprador inicia sesión, compra un paquete desde Inicio, selecciona **Ver mis compras** y publica una valoración. Consultá los requisitos y el modo de depuración en la [guía del frontend](front/README.md#test-de-navegador).
+El único escenario Gherkin de Playwright describe en español cómo un comprador inicia sesión, compra un paquete desde **Home**, selecciona **Ver mis compras** y publica una valoración. La prueba usa Chrome instalado y una API simulada. Los requisitos y el modo de depuración están en la [guía del frontend](front/README.md#test-de-navegador).
 
 ## Calidad de código y CI/CD
 
@@ -400,7 +400,7 @@ Repositorio y automatización:
 Pruebas:
 
 - [x] Test unitario: pruebas del mapeo de roles (`ProfileRoleTest`) y de funciones de autenticación del frontend con HTTP simulado.
-- [x] Test de interfaz con Playwright. Cubre el recorrido de compra y valoración con una API simulada.
+- [x] Test de interfaz con Playwright. El escenario Gherkin cubre el recorrido de compra y valoración con una API simulada.
 - [x] Test de integración: pruebas Spring Boot con MockMvc, servicios y repositorios reales usando H2. No verifican PostgreSQL/Flyway ni ambos servicios ejecutándose juntos.
 
 ### Checkpoint 3

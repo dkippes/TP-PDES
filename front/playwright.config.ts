@@ -1,9 +1,11 @@
 import { defineConfig } from '@playwright/test'
+import { defineBddConfig } from 'playwright-bdd'
 
 const baseURL = 'http://localhost:15174'
+const testDir = defineBddConfig({ features: 'e2e/compra-valoracion.feature', steps: 'e2e/compra-valoracion.steps.ts' })
 
 export default defineConfig({
-  testDir: './e2e',
+  testDir,
   forbidOnly: !!process.env.CI,
   reporter: [['list'], ['html', { open: 'never' }]],
   use: { baseURL, channel: 'chrome', trace: 'retain-on-failure' },

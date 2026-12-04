@@ -16,9 +16,9 @@ Con Compose y perfil `dev`, ingresá con `admin@gmail.com` / `12345678`. El back
 
 ## Test de navegador
 
-Playwright ejecuta un solo recorrido. El comprador inicia sesión, compra un paquete desde Inicio, selecciona **Ver mis compras** y publica una valoración.
+El test de navegador se describe en un único escenario Gherkin en español. El comprador inicia sesión, compra un paquete desde **Home**, selecciona **Ver mis compras** y publica una valoración. [Escenario Gherkin](e2e/compra-valoracion.feature)
 
-Usá Node y Chrome instalado. Desde esta carpeta, instalá las dependencias con `npm ci` y ejecutá `npm run test:e2e`. Playwright inicia Vite en el puerto 15174 y simula la API, por lo que alcanza con el frontend.
+Usá Node y Chrome instalado. Desde esta carpeta, instalá las dependencias con `npm ci` y ejecutá `npm run test:e2e`. El comando genera el test con `playwright-bdd` y lo ejecuta en Chrome. Playwright inicia Vite en el puerto 15174 y simula la API, por lo que alcanza con el frontend.
 
 Para avanzar paso a paso en el inspector de Playwright, ejecutá el siguiente comando.
 

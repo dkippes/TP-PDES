@@ -1,7 +1,10 @@
-import { expect, test } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
+import { createBdd } from 'playwright-bdd'
 import type { SesionAutenticada } from '../src/api/auth.ts'
 import type { CompraRequestDTO, CompraResponseDTO } from '../src/types/compra.ts'
 import type { ValoracionPropiaDTO, ValoracionRequestDTO } from '../src/types/valoracion.ts'
+
+const { Given, When, Then } = createBdd()
 
 const credenciales = { correo: 'ana@example.com', password: 'password123' }
 const sesion: SesionAutenticada = {
@@ -17,7 +20,7 @@ const paquete = {
   agencia: { id: 2, nombre: 'Viajes del Sur' },
 }
 
-test('un comprador inicia sesión, compra un paquete y lo valora desde Mis compras', async ({ page }) => {
+async function simularApi(page: Page) {
   const compras: CompraResponseDTO[] = []
   const valoraciones: ValoracionPropiaDTO[] = []
   const paqueteDisponible = () => ({ ...paquete, disponibilidad: 12 - compras.length })
@@ -64,32 +67,50 @@ test('un comprador inicia sesión, compra un paquete y lo valora desde Mis compr
         throw new Error(`Solicitud inesperada: ${endpoint}`)
     }
   })
+}
 
+function viajeComprado(page: Page) {
+  return page.getByRole('listitem').filter({
+    has: page.getByRole('heading', { name: `${paquete.destino} ${paquete.hotel.pais}` }),
+  })
+}
+
+Given('que el comprador inicia sesión y accede al catálogo', async ({ page }) => {
+  await simularApi(page)
   await page.goto('/login')
   await page.getByLabel('Correo electrónico').fill(credenciales.correo)
   await page.getByLabel('Contraseña').fill(credenciales.password)
   await page.getByRole('button', { name: 'Ingresar' }).click()
   await expect(page).toHaveURL('/')
   await expect(page.getByRole('heading', { name: 'Todos los paquetes' })).toBeVisible()
+})
 
-  await page.getByRole('button', { name: `Comprar viaje a ${paquete.destino}` }).click()
+When('confirma la compra del paquete a {string}', async ({ page }, destino: string) => {
+  await page.getByRole('button', { name: `Comprar viaje a ${destino}` }).click()
   const confirmacion = page.getByRole('dialog', { name: 'Confirmar compra' })
   await confirmacion.getByRole('button', { name: 'Confirmar compra' }).click()
-  const compraConfirmada = page.getByRole('dialog', { name: '¡Compra confirmada!' })
-  await expect(compraConfirmada.getByRole('status')).toContainText(paquete.destino)
-  await compraConfirmada.getByRole('button', { name: 'Ver mis compras' }).click()
+  await expect(page.getByRole('dialog', { name: '¡Compra confirmada!' }).getByRole('status')).toContainText(destino)
+})
 
+When('abre Mis compras desde la confirmación', async ({ page }) => {
+  const compraConfirmada = page.getByRole('dialog', { name: '¡Compra confirmada!' })
+  await compraConfirmada.getByRole('button', { name: 'Ver mis compras' }).click()
   await expect(page).toHaveURL('/compras')
   await expect(page.getByRole('heading', { name: 'Mis compras' })).toBeVisible()
-  const viajeComprado = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: `${paquete.destino} ${paquete.hotel.pais}` }) })
-  await viajeComprado.getByRole('button', { name: 'Valorar viaje' }).click()
+})
+
+When('valora el viaje con {int} puntos y el comentario {string}', async ({ page }, puntaje: number, comentario: string) => {
+  await viajeComprado(page).getByRole('button', { name: 'Valorar viaje' }).click()
   const valoracion = page.getByRole('dialog', { name: `Valorar viaje a ${paquete.destino}` })
-  const comentario = 'El hotel y los vuelos estuvieron excelentes.'
-  await valoracion.getByLabel('Puntaje (0 a 10)').fill('9')
+  await valoracion.getByLabel('Puntaje (0 a 10)').fill(String(puntaje))
   await valoracion.getByLabel('Comentario (opcional)').fill(comentario)
   await valoracion.getByRole('button', { name: 'Guardar valoración' }).click()
-  const avisoGuardado = viajeComprado.getByRole('status').filter({ hasText: /^Valoración guardada\.$/ })
+})
+
+Then('la compra muestra el puntaje {int} y el comentario {string}', async ({ page }, puntaje: number, comentario: string) => {
+  const viaje = viajeComprado(page)
+  const avisoGuardado = viaje.getByRole('status').filter({ hasText: /^Valoración guardada\.$/ })
   await expect(avisoGuardado).toBeVisible()
-  await expect(viajeComprado.getByText('Tu puntaje: 9/10')).toBeVisible()
-  await expect(viajeComprado.getByText(comentario)).toBeVisible()
+  await expect(viaje.getByText(`Tu puntaje: ${puntaje}/10`, { exact: true })).toBeVisible()
+  await expect(viaje.getByText(comentario, { exact: true })).toBeVisible()
 })
