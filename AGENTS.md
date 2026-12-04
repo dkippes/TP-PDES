@@ -223,7 +223,7 @@ npm run build
 npm run test:e2e
 ```
 
-The single Playwright test covers buyer login, purchase from Inicio, opening Mis compras through Ver mis compras and publishing a rating. `front/playwright.config.ts` starts Vite on port 15174, uses preinstalled Chrome and runs the test with simulated API responses. Use `npm run test:e2e:debug` to step through the flow in the Playwright Inspector. `npm test` runs the Node tests under `front/tests/`.
+The single Spanish Gherkin scenario in `front/e2e/compra-valoracion.feature` covers buyer login, purchase from Home, opening Mis compras through Ver mis compras and publishing a rating. `playwright-bdd` generates the Playwright test using the adjacent step definitions. `front/playwright.config.ts` starts Vite on port 15174, uses preinstalled Chrome and runs the test with simulated API responses. Use `npm run test:e2e:debug` to step through the flow in the Playwright Inspector. `npm test` runs the Node tests under `front/tests/`.
 
 Use `npm run dev` for local Vite development and `npm run preview` to inspect a production build.
 
